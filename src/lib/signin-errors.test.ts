@@ -1,9 +1,9 @@
 import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
-import { SIGN_IN_ERROR_MESSAGES, signInErrorCode, signInErrorMessage } from "@/lib/signin-errors";
+import { SIGN_IN_ERROR_MESSAGES, signInErrorCode, signInErrorMessage, type SignInErrorCode } from "@/lib/signin-errors";
 
 describe("signInErrorCode", () => {
-  it.each([
+  it.each<[unknown, SignInErrorCode]>([
     [new AuthApiError("Invalid login credentials", 400, "invalid_credentials"), "invalid_credentials"],
     [new AuthApiError("Email not confirmed", 400, "email_not_confirmed"), "sign_in_failed"],
     [new AuthApiError("boom", 400, "unexpected_failure"), "sign_in_failed"],
