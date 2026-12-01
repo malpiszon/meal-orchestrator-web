@@ -80,7 +80,9 @@
     },
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
-    }
+    },
+    "ws": "^8.23.0",
+    "cross-spawn": "^7.1.0"
   },
   "optionalDependencies": {
     "@malpiszon/ai-toolkit": "0.1.4"
