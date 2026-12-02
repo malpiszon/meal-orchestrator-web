@@ -72,13 +72,13 @@ export const setPasswordFormSchema = z
       .string()
       .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
       .refine((password) => passwordBytes(password) <= MAX_PASSWORD_BYTES, {
-        message: `Password must be at most ${MAX_PASSWORD_BYTES} characters`,
+        error: `Password must be at most ${MAX_PASSWORD_BYTES} characters`,
       }),
     token_hash: tokenHashSchema.optional(),
     type: setPasswordLinkType.optional(),
   })
   .refine((form) => (form.token_hash === undefined) === (form.type === undefined), {
-    message: "token_hash and type must be given together",
+    error: "token_hash and type must be given together",
     path: ["token_hash"],
   });
 
