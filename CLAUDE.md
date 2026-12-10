@@ -15,12 +15,9 @@ Astro 7 SSR app with React 19 islands, Tailwind 4, Supabase auth, and shadcn/ui 
 ## Issue tracking (GitHub)
 
 - Every roadmap item (F-NN / S-NN) in `@context/foundation/roadmap.md` has a GitHub issue titled `[<ID>] …` in the milestone named by the roadmap's `gh_milestone` frontmatter; numbers are in the roadmap's Backlog Handoff table. Roadmap = scope source of truth; issues = execution status.
-- Prerequisites live only in GitHub's native "Blocked by" relationship (`gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by`, POST with `-F issue_id=<blocker's .id, not number>`), never in the issue body.
-- Next workable items: `gh api "repos/{owner}/{repo}/issues?milestone=<milestone number>&state=open" --jq '.[]|select(.issue_dependencies_summary.blocked_by==0)|"#\(.number) \(.title)"'` (the `-is:blocked` search qualifier does not work).
-- Starting an item (the agent does this, never hands it to the user): on `/10x-new`, run `gh issue edit <n> --add-assignee @me`, set its status with `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -f status="In progress"` (assigning alone only gives Todo; GitHub sets In review once a linked PR is ready for review, back to In progress if it closes unmerged, and Done when the merged PR closes the issue), and switch to a new branch `<change-id>`; after `/10x-plan`, comment on the issue linking `context/changes/<change-id>/`. Then report what was done.
+- Starting an item: on `/10x-new`, start its issue and switch to a new branch `<change-id>`; after `/10x-plan`, comment on the issue linking `context/changes/<change-id>/`.
 - Phases as sub-issues: once `/10x-plan` has written `plan.md`, create one native sub-issue of the item's issue per plan phase (`POST …/issues/<n>/sub_issues` with `-F sub_issue_id=<sub-issue's .id>`). Title it `[<ID>] Phase <N>: <phase name>`, give it the parent's milestone and `stream:*` label (not `foundation`/`slice`), and put the phase summary and success criteria in the body. Chain the phases with "Blocked by" (phase N+1 blocked by N), and list the sub-issue numbers in the plan's References. The plan's `## Progress` stays the canonical checklist. Work phase by phase: set the phase's sub-issue to In progress when the phase starts, reference it in its commits, and close it (`gh issue close <n>`) when all of that phase's Progress rows are ticked. The parent still closes via `Closes #<n>` in the PR.
-- While working: tick the issue's "Open unknowns" / "Definition of done" checkboxes as they are settled; record each unknown's resolution as an issue comment.
-- PRs implementing an item contain `Closes #<n>`; after merge set the item's roadmap status to `done` (via `/10x-roadmap`).
+- After an item's PR merges, set the item's roadmap status to `done` (via `/10x-roadmap`).
 - Any roadmap change (new/split/removed item, changed prerequisites, new milestone) is mirrored to GitHub in the same session: issue create/edit/close, labels (`foundation`/`slice`, `stream:*`, `north-star`, `nice-to-have`) and "Blocked by" links. Closing a roadmap milestone closes the GitHub milestone.
 - Parked items get no issues until pulled into a milestone.
 
@@ -41,7 +38,7 @@ Astro 7 SSR app with React 19 islands, Tailwind 4, Supabase auth, and shadcn/ui 
 ## Docs
 
 - Behaviour and routes: `docs/api.md`; MO payload and responses: `docs/mo-delivery-contract.md` (keep in sync with `moDeliverySchema`); secrets, deploy order, Supabase dashboard settings: `docs/deployment.md`; local walkthrough: `docs/dev-walkthrough.md`. Read the relevant one before changing that area.
-- A change that alters a route, a user-visible rule, a secret or a deploy step updates the matching `docs/` file in the same PR. Docs describe the current state; rollout history belongs in the change's `context/` folder.
+- Rollout history belongs in the change's `context/` folder, not in `docs/`.
 
 ## CI
 
