@@ -16,7 +16,7 @@ Astro 7 SSR app with React 19 islands, Tailwind 4, Supabase auth, and shadcn/ui 
 
 - Every roadmap item (F-NN / S-NN) in `@context/foundation/roadmap.md` has a GitHub issue titled `[<ID>] …` in the milestone named by the roadmap's `gh_milestone` frontmatter; numbers are in the roadmap's Backlog Handoff table. Roadmap = scope source of truth; issues = execution status.
 - Starting an item: on `/10x-new`, start its issue and switch to a new branch `<change-id>`; after `/10x-plan`, comment on the issue linking `context/changes/<change-id>/`.
-- Phases as sub-issues: once `/10x-plan` has written `plan.md`, create one native sub-issue of the item's issue per plan phase (`POST …/issues/<n>/sub_issues` with `-F sub_issue_id=<sub-issue's .id>`). Title it `[<ID>] Phase <N>: <phase name>`, give it the parent's milestone and `stream:*` label (not `foundation`/`slice`), and put the phase summary and success criteria in the body. Chain the phases with "Blocked by" (phase N+1 blocked by N), and list the sub-issue numbers in the plan's References. The plan's `## Progress` stays the canonical checklist. Work phase by phase: set the phase's sub-issue to In progress when the phase starts, reference it in its commits, and close it (`gh issue close <n>`) when all of that phase's Progress rows are ticked. The parent still closes via `Closes #<n>` in the PR.
+- Phases as sub-issues: once `/10x-plan` has written `plan.md`, create one native sub-issue of the item's issue per plan phase. Title it `[<ID>] Phase <N>: <phase name>`, give it the parent's milestone and `stream:*` label (not `foundation`/`slice`), and put the phase summary and success criteria in the body. Chain the phases with "Blocked by" (phase N+1 blocked by N), and list the sub-issue numbers in the plan's References. The plan's `## Progress` stays the canonical checklist. Work phase by phase: set the phase's sub-issue to In progress when the phase starts, reference it in its commits, and close it (`gh issue close <n>`) when all of that phase's Progress rows are ticked. The parent still closes via `Closes #<n>` in the PR.
 - After an item's PR merges, set the item's roadmap status to `done` (via `/10x-roadmap`).
 - Any roadmap change (new/split/removed item, changed prerequisites, new milestone) is mirrored to GitHub in the same session: issue create/edit/close, labels (`foundation`/`slice`, `stream:*`, `north-star`, `nice-to-have`) and "Blocked by" links. Closing a roadmap milestone closes the GitHub milestone.
 - Parked items get no issues until pulled into a milestone.
@@ -27,10 +27,8 @@ Astro 7 SSR app with React 19 islands, Tailwind 4, Supabase auth, and shadcn/ui 
 
 ## Architecture & conventions
 
-- Auth: `@src/lib/supabase.ts` (SSR client, cookie sessions, `astro:env/server` for `SUPABASE_URL`/`SUPABASE_KEY`), `@src/middleware.ts` (resolves `context.locals.user`, redirects unauthenticated users off `PROTECTED_ROUTES`). API at `src/pages/api/auth/{signin,signout,forgot-password,set-password,confirm}.ts`, pages at `src/pages/auth/*.astro`; no sign-up (accounts come from MO deliveries plus an invitation).
-- Path alias `@/*` → `./src/*`.
+- Auth: `@src/lib/supabase.ts` (SSR client) and `@src/middleware.ts` (`PROTECTED_ROUTES`). No sign-up: accounts come from MO deliveries plus an invitation.
 - A component is React (`.tsx`, mounted with a `client:*` directive) only if it holds state or handles events; everything else is `.astro` (e.g. `MealSlot.astro` renders a meal, the `MealRating.tsx` island inside it handles the taps). Extract hooks to `src/components/hooks/`.
-- shadcn/ui components live in `src/components/ui/` ("new-york" variant); add with `npx shadcn@latest add [name]`.
 - Light/dark mode follows the OS via an inline script in `Layout.astro` that toggles `.dark` on `<html>`.
 - Migrations: `supabase/migrations/YYYYMMDDHHmmss_short_description.sql`.
 - Services/helpers go in `src/lib/` (or `src/lib/services/`); shared types in `src/types.ts`.
