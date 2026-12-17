@@ -28,9 +28,6 @@ export default defineConfig({
       project: process.env.SENTRY_PROJECT,
       authToken: process.env.SENTRY_AUTH_TOKEN,
       release: { name: process.env.SENTRY_RELEASE },
-      // `disable` is deprecated, but in @sentry/astro 11.27 only it skips the Sentry Vite plugin entirely; `upload: false` and
-      // `injectDebugIds: false` still run the plugin and generate hidden source maps in tokenless builds. Revisit when bumping Sentry.
-      // eslint-disable-next-line @typescript-eslint/no-deprecated
       sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
       // A failed upload fails the build instead of shipping unreadable stack traces.
       errorHandler: (err) => {
