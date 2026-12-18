@@ -72,7 +72,12 @@ const servers: Server[] = [];
 let templates = "";
 
 function git(cwd: string, ...args: string[]) {
-  const r = spawnSync("git", args, { cwd, encoding: "utf8", env: ENV });
+  // Throwaway repos never sign: a developer's global commit.gpgsign would otherwise prompt for a key.
+  const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args], {
+    cwd,
+    encoding: "utf8",
+    env: ENV,
+  });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
   return r.stdout.trim();
 }
