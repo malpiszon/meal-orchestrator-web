@@ -28,6 +28,8 @@ export default defineConfig({
       project: process.env.SENTRY_PROJECT,
       authToken: process.env.SENTRY_AUTH_TOKEN,
       release: { name: process.env.SENTRY_RELEASE },
+      // Deprecated, but its replacements (`upload`/`injectDebugIds: false`) still run the Sentry plugin in tokenless builds.
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
       sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
       // A failed upload fails the build instead of shipping unreadable stack traces.
       errorHandler: (err) => {
