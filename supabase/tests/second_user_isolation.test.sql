@@ -3,7 +3,7 @@
 -- of A's rows back and change none of A's state. The oracle is PRD US-03 (a user sees and changes only
 -- their own plans) and docs/api.md (someone else's plan, option or rating answers not_found, exactly like
 -- one that does not exist), not the policies or functions. Fixtures go through the real RPCs
--- (ingest_weekly_plan, choose_plan_option, confirm_plan, rate_meal), so the closing user_id invariant runs
+-- (ingest_weekly_plan, choose_plan_option, confirm_plan, rate_meal, set_not_ordered), so the closing user_id invariant runs
 -- on the rows the app actually writes. A table or function added to the allowlist adds its case here: a
 -- read and the three direct writes for a table, a call with A's ids for a definer function, an empty
 -- result for an invoker one, and a 42501 for anon (and for B when only service_role may call it).
@@ -11,12 +11,12 @@
 -- neither reads or writes any row (anon is still refused adjusted_score below); graphql_public.graphql()
 -- is Supabase's stub when pg_graphql isn't installed and only returns an error (if pg_graphql is enabled,
 -- it resolves through the same grants and RLS this file checks). The MAINTAIN, REFERENCES and TRIGGER
--- grants on the three tables need no case either: VACUUM, ANALYZE, REINDEX, LOCK, foreign keys and
+-- grants on the four tables need no case either: VACUUM, ANALYZE, REINDEX, LOCK, foreign keys and
 -- triggers can't be issued through PostgREST. Realtime and Storage are pinned empty there, so they have no
 -- case until a migration opens one. Today is pinned to 2026-03-30 (T), so
 -- pg_temp.d(n) is T + n days. Run with `npx supabase test db`.
 begin;
-select plan(46);
+select plan(57);
 
 -- Pin today, as postgres (the helper's owner), before any role switch. Rolled back with the file.
 create or replace function private.warsaw_today()
@@ -104,8 +104,13 @@ select isnt_empty(
   'fixture: A sees an earlier rating on its week starting T+14'
 );
 
+-- A marks the T+15 lunch of its unsaved week starting T+14 as not ordered (after the fixture checks: a
+-- mark there changes neither its recency notes nor its ratings).
+select public.set_not_ordered(pg_temp.ref('a_plan_14'), pg_temp.d(15), 'lunch', true);
+
 select set_config('request.jwt.claims', '{"sub":"5e5e5e5e-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select public.rate_meal(pg_temp.ref('b_SOUP_-7'), 3::smallint);
+select public.set_not_ordered(pg_temp.ref('b_plan_7'), pg_temp.d(8), 'lunch', true);
 reset role;
 
 -- A's full rows, as the owner, to compare after the sweep.
@@ -115,6 +120,8 @@ create temp table snap_options as
   select * from public.plan_meal_options where user_id = '5e5e5e5e-0000-0000-0000-00000000000a';
 create temp table snap_ratings as
   select * from public.meal_ratings where user_id = '5e5e5e5e-0000-0000-0000-00000000000a';
+create temp table snap_marks as
+  select * from public.plan_not_ordered_slots where user_id = '5e5e5e5e-0000-0000-0000-00000000000a';
 
 -- B's choose and confirm targets below are still changeable for A, so a missing ownership check would
 -- show in the snapshot comparison rather than be a no-op.
@@ -160,6 +167,15 @@ select is(
 select ok(
   (select count(*) from public.meal_ratings where user_id = '5e5e5e5e-0000-0000-0000-00000000000b') > 0,
   'B reads its own meal_ratings row'
+);
+select is(
+  (select count(*) from public.plan_not_ordered_slots where user_id <> '5e5e5e5e-0000-0000-0000-00000000000b'),
+  0::bigint,
+  'B reads no plan_not_ordered_slots row of another user'
+);
+select ok(
+  (select count(*) from public.plan_not_ordered_slots where user_id = '5e5e5e5e-0000-0000-0000-00000000000b') > 0,
+  'B reads its own plan_not_ordered_slots row'
 );
 
 -- Direct writes: no write grant on any table. UPDATE and DELETE aim at A's rows.
@@ -213,6 +229,22 @@ select throws_ok(
   '42501', 'permission denied for table meal_ratings',
   'B cannot delete A''s meal_ratings row'
 );
+select throws_ok(
+  $$ insert into public.plan_not_ordered_slots (plan_id, user_id, meal_date, meal_type)
+     values (pg_temp.ref('a_plan_7'), '5e5e5e5e-0000-0000-0000-00000000000b', pg_temp.d(8), 'lunch') $$,
+  '42501', 'permission denied for table plan_not_ordered_slots',
+  'B cannot insert into plan_not_ordered_slots'
+);
+select throws_ok(
+  $$ update public.plan_not_ordered_slots set meal_type = 'dinner' where plan_id = pg_temp.ref('a_plan_14') $$,
+  '42501', 'permission denied for table plan_not_ordered_slots',
+  'B cannot update A''s plan_not_ordered_slots row'
+);
+select throws_ok(
+  $$ delete from public.plan_not_ordered_slots where plan_id = pg_temp.ref('a_plan_14') $$,
+  '42501', 'permission denied for table plan_not_ordered_slots',
+  'B cannot delete A''s plan_not_ordered_slots row'
+);
 
 -- Definer RPCs with A's ids: not_found, as for an unknown id. Each target would be accepted for A (an
 -- unsaved upcoming plan, its unchosen option, A's rated meal in the window), so a missing ownership check
@@ -236,6 +268,16 @@ select throws_ok(
   $$ select public.rate_meal(pg_temp.ref('a_SOUP_-7'), null) $$,
   'P0002', 'not_found',
   'B clearing A''s rating raises not_found'
+);
+select throws_ok(
+  $$ select public.set_not_ordered(pg_temp.ref('a_plan_7'), pg_temp.d(8), 'lunch', true) $$,
+  'P0002', 'not_found',
+  'B marking A''s meal not ordered raises not_found'
+);
+select throws_ok(
+  $$ select public.set_not_ordered(pg_temp.ref('a_plan_14'), pg_temp.d(15), null, false) $$,
+  'P0002', 'not_found',
+  'B unmarking A''s day raises not_found'
 );
 
 -- Invoker RPCs: RLS scopes them to B, so A's plan yields nothing.
@@ -274,6 +316,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is_empty($$ select * from public.weekly_plans $$, 'anon reads no weekly_plans row');
 select is_empty($$ select * from public.plan_meal_options $$, 'anon reads no plan_meal_options row');
 select is_empty($$ select * from public.meal_ratings $$, 'anon reads no meal_ratings row');
+select is_empty($$ select * from public.plan_not_ordered_slots $$, 'anon reads no plan_not_ordered_slots row');
 -- anon reads the fixture ids, so the 42501s below come from the functions, not from refs.
 select isnt(pg_temp.ref('a_plan_14'), null, 'fixture: anon can read the refs fixture');
 select throws_ok(
@@ -305,6 +348,11 @@ select throws_ok(
   $$ select public.rate_meal(pg_temp.ref('a_SOUP_-7'), null) $$,
   '42501', null,
   'anon cannot execute rate_meal'
+);
+select throws_ok(
+  $$ select public.set_not_ordered(pg_temp.ref('a_plan_14'), pg_temp.d(15), null, false) $$,
+  '42501', null,
+  'anon cannot execute set_not_ordered'
 );
 select throws_ok(
   $$ select public.ingest_weekly_plan('isolation-a@test.local', 'ntfy', pg_temp.d(21), pg_temp.d(25), 'run-anon',
@@ -340,6 +388,11 @@ select set_eq(
   $$ select * from snap_ratings $$,
   'A''s meal_ratings rows are unchanged'
 );
+select set_eq(
+  $$ select * from public.plan_not_ordered_slots where user_id = '5e5e5e5e-0000-0000-0000-00000000000a' $$,
+  $$ select * from snap_marks $$,
+  'A''s plan_not_ordered_slots rows are unchanged'
+);
 
 -- The policies scope children by their own user_id, so it must equal the plan's on every row. These scan
 -- every committed row on purpose (dev and smoke data locally, the replay seed in CI), not just A's and
@@ -356,6 +409,12 @@ select is_empty(
        join public.weekly_plans p on p.id = o.plan_id
       where r.user_id <> p.user_id $$,
   'every meal_ratings row has its option''s plan''s user_id'
+);
+select is_empty(
+  $$ select m.plan_id from public.plan_not_ordered_slots m
+       join public.weekly_plans p on p.id = m.plan_id
+      where m.user_id <> p.user_id $$,
+  'every plan_not_ordered_slots row has its plan''s user_id'
 );
 
 select * from finish();
