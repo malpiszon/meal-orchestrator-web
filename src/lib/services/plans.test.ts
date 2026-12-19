@@ -28,6 +28,7 @@ function week(userId: string, weekStart: string): Row {
     received_at: `${weekStart}T00:00:00Z`,
     saved_at: null,
     plan_meal_options: [],
+    plan_not_ordered_slots: [],
   };
 }
 

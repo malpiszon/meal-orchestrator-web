@@ -364,14 +364,14 @@ The migration is additive (a new table and functions, two functions redefined wi
 
 #### Automated
 
-- [x] 2.1 Lint passes: `npm run lint`
-- [x] 2.2 Unit tests pass: `npm test`
-- [x] 2.3 Build passes: `npm run build`
-- [x] 2.4 Smoke passes against a preview on port 4322: `npm run smoke`
+- [x] 2.1 Lint passes: `npm run lint` — f245137
+- [x] 2.2 Unit tests pass: `npm test` — f245137
+- [x] 2.3 Build passes: `npm run build` — f245137
+- [x] 2.4 Smoke passes against a preview on port 4322: `npm run smoke` — f245137
 
 #### Manual
 
-- [x] 2.5 `curl` the route without a cookie and see 401 `unauthorized`
+- [x] 2.5 `curl` the route without a cookie and see 401 `unauthorized` — f245137
 
 ### Phase 3: UI — mark and undo on every plan view
 

@@ -764,6 +764,28 @@ const markRatedMeal = (notOrdered, cookies = jar) => {
   });
 };
 
+/**
+ * Mark the current week's last day (no `mealType`: every meal of it) not ordered, or undo it. The rating steps
+ * only rate the Monday, so this day has no ratings to delete, and a day of the started week is always markable.
+ */
+const markLastDay = (notOrdered) => {
+  if (!currentPlanId) return stepFailure("no current plan_id");
+  if (currentDelivery.days.length < 2) return stepFailure("the sample needs a day other than the rated Monday");
+  return request(NOT_ORDERED, {
+    method: "POST",
+    json: { planId: currentPlanId, date: currentDelivery.days.at(-1).date, notOrdered },
+  });
+};
+
+/** Whether `body` is the not-ordered route's answer for the whole last day: one slot per meal it offers. */
+const markedLastDay = (notOrdered) => {
+  const slots = currentDelivery?.days.at(-1)?.meals.length;
+  return [
+    `not_ordered: ${notOrdered}, slots: ${slots}`,
+    (body) => slots > 1 && jsonField(body, "not_ordered") === notOrdered && jsonField(body, "slots") === slots,
+  ];
+};
+
 /** Whether `body` is the not-ordered route's answer for one slot, marked (`notOrdered`) or not. */
 const markedOneSlot = (notOrdered) => [
   `not_ordered: ${notOrdered}, slots: 1`,
@@ -1265,6 +1287,16 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         "the unmarked meal is rated again",
         () => (ratedOptionId ? rate(ratedOptionId, RATING) : stepFailure("no rated option id")),
         { status: 200, body: [`rating: ${RATING}`, (body) => jsonField(body, "rating") === RATING] },
+      ],
+      [
+        "marking a whole day of this week not ordered covers every meal of it",
+        () => markLastDay(true),
+        { status: 200, body: markedLastDay(true) },
+      ],
+      [
+        "undoing the whole-day mark covers every meal of it",
+        () => markLastDay(false),
+        { status: 200, body: markedLastDay(false) },
       ],
       [
         "older-week delivery for the signed-in user is stored",
