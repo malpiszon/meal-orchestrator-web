@@ -13,12 +13,12 @@ interface Props {
   recency?: Map<string, string>;
   /** Today in Europe/Warsaw (`todayInWarsaw`): which chosen meals can be rated. */
   today: string;
-  /** Collapse days whose chosen meals are all rated; "This week" only. */
+  /** Collapse days whose slots are all rated or marked not ordered; "This week" only. */
   collapseRatedDays?: boolean;
 }
 
 const { plan, label, recency, today, collapseRatedDays = false } = Astro.props;
-const days = groupPlanOptions(plan.plan_meal_options);
+const days = groupPlanOptions(plan.plan_meal_options, undefined, plan.plan_not_ordered_slots);
 // Per plan, so two weeks on one page don't share a heading id.
 const headingId = `week-heading-${plan.id}`;
 ---

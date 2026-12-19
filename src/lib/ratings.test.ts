@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDayFullyRated, isRateable, RATING_FACES, ratingFace } from "@/lib/ratings";
+import { isDayFullyRated, isDayNotOrdered, isMarkable, isRateable, RATING_FACES, ratingFace } from "@/lib/ratings";
 import type { MealType, PlanDay, PlanMealOption, PlanSlot } from "@/types";
 
 describe("RATING_FACES", () => {
@@ -79,7 +79,12 @@ describe("isDayFullyRated", () => {
   function slot(mealType: MealType, rating: number | null, otherRating: number | null = null): PlanSlot {
     const chosen = option(`${mealType}/chosen`, rating, true);
     const other = option(`${mealType}/other`, otherRating);
-    return { mealType, chosen, others: [other], options: [chosen, other], starredIds: [chosen.id] };
+    return { mealType, chosen, others: [other], options: [chosen, other], starredIds: [chosen.id], notOrdered: false };
+  }
+
+  /** An unrated slot marked not ordered. */
+  function marked(mealType: MealType): PlanSlot {
+    return { ...slot(mealType, null), notOrdered: true };
   }
 
   function day(...slots: PlanSlot[]): PlanDay {
@@ -104,5 +109,50 @@ describe("isDayFullyRated", () => {
 
   it("the lowest rating, 1, counts as rated", () => {
     expect(isDayFullyRated(day(slot("breakfast", 1), slot("lunch", 1)))).toBe(true);
+  });
+
+  it("a mix of rated and not-ordered slots is settled", () => {
+    expect(isDayFullyRated(day(slot("breakfast", 4), marked("lunch")))).toBe(true);
+  });
+
+  it("a not-ordered slot beside an unrated, unmarked one is not settled", () => {
+    expect(isDayFullyRated(day(marked("breakfast"), slot("lunch", null)))).toBe(false);
+  });
+
+  describe("isDayNotOrdered", () => {
+    it("every slot marked is a not-ordered day", () => {
+      expect(isDayNotOrdered(day(marked("breakfast"), marked("lunch")))).toBe(true);
+    });
+
+    it("some slots marked is not", () => {
+      expect(isDayNotOrdered(day(marked("breakfast"), slot("lunch", 5)))).toBe(false);
+    });
+
+    it("a day with no slots is not", () => {
+      expect(isDayNotOrdered(day())).toBe(false);
+    });
+  });
+});
+
+describe("isMarkable", () => {
+  // Wednesday 2026-10-14: marks are open from 2026-10-07 on.
+  const today = "2026-10-14";
+
+  it("today - 7 is markable", () => {
+    expect(isMarkable("2026-10-07", today)).toBe(true);
+  });
+
+  it("today - 8 is not markable", () => {
+    expect(isMarkable("2026-10-06", today)).toBe(false);
+  });
+
+  it("today and future days are markable", () => {
+    expect(isMarkable("2026-10-14", today)).toBe(true);
+    expect(isMarkable("2026-10-26", today)).toBe(true);
+  });
+
+  it("works across a month boundary: on 2026-11-03 marks open 2026-10-27", () => {
+    expect(isMarkable("2026-10-27", "2026-11-03")).toBe(true);
+    expect(isMarkable("2026-10-26", "2026-11-03")).toBe(false);
   });
 });

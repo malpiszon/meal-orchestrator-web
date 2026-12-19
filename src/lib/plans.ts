@@ -1,4 +1,12 @@
-import { MEAL_TYPES, type MealType, type PlanDay, type PlanSlot, type PlanTab, type WeeklyPlan } from "@/types";
+import {
+  MEAL_TYPES,
+  type MealType,
+  type NotOrderedSlot,
+  type PlanDay,
+  type PlanSlot,
+  type PlanTab,
+  type WeeklyPlan,
+} from "@/types";
 
 /**
  * Pure plan-state helpers for the dashboard. No `astro:env` import, so Vitest can load this module.
@@ -62,11 +70,16 @@ export function adjustedScore(score: number, rating: number | undefined): number
  * `variant_index`), the order `pick_default_choices` picks by. Without `ratings`, MO score then index.
  * `starredIds` holds the first option and every option tied with it on both adjusted and MO score.
  * `chosen` is the `is_chosen` row; without one, the first option.
+ *
+ * `notOrdered` (the plan's `plan_not_ordered_slots`) sets each slot's `notOrdered`; marks of a date and
+ * meal type the rows don't offer are ignored. Without it, no slot is marked.
  */
 export function groupPlanOptions<T extends GroupableOption>(
   rows: readonly T[],
   ratings?: ReadonlyMap<string, number>,
+  notOrdered: readonly NotOrderedSlot[] = [],
 ): PlanDay<T>[] {
+  const marked = new Set(notOrdered.map((mark) => `${mark.meal_date}/${mark.meal_type}`));
   const adjusted = (option: T) => adjustedScore(option.score, ratings?.get(option.id));
   const bestFirst = (a: T, b: T) => adjusted(b) - adjusted(a) || b.score - a.score || a.variant_index - b.variant_index;
 
@@ -104,6 +117,7 @@ export function groupPlanOptions<T extends GroupableOption>(
         starredIds: sorted
           .filter((option) => adjusted(option) === adjusted(first) && option.score === first.score)
           .map((option) => option.id),
+        notOrdered: marked.has(`${date}/${mealType}`),
       });
     }
     return { date, slots };

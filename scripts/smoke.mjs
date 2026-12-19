@@ -284,6 +284,7 @@ const DELIVERIES = "/api/mo/deliveries";
 const CHOOSE = "/api/plans/choose";
 const CONFIRM = "/api/plans/confirm";
 const RATINGS = "/api/ratings";
+const NOT_ORDERED = "/api/plans/not-ordered";
 // The rating the rating steps give, and its label (RATING_FACES in src/lib/ratings.ts).
 const RATING = 5;
 const RATING_LABEL = "Chef's kiss";
@@ -329,6 +330,8 @@ let plantedName, neverAgainName, neverAgainMealId;
 // The week before the current one: past, so /history lists it. It is never saved, so it gives no recency notes.
 // The same week for the account a delivery creates, which the smoke user must not be able to open.
 let pastDelivery, otherPastDelivery, pastName;
+// The week two weeks before the current one: every day of it is before today - 7, so no slot can be marked.
+let olderDelivery, olderPlanId;
 // From the delivery responses, for the history steps.
 let pastPlanId, otherPastPlanId, currentPlanId, upcomingDeliveryPlanId;
 // Read from the dashboard HTML by the swap steps.
@@ -486,6 +489,8 @@ if (!KEEPALIVE_EXPECT_FAILURE) {
   pastName = `Smoke past-week meal ${Date.now()}`;
   pastDelivery.days[0].meals[0].variants[index].name = pastName;
   otherPastDelivery = await loadDelivery(newUserDelivery.user.email, pastWeek);
+  // Its last day is at most today - 8 (the current week's Monday - 8), whatever the weekday.
+  olderDelivery = await loadDelivery(email, isoDate(Date.parse(`${pastWeek}T00:00:00Z`) - 7 * MS_PER_DAY));
 
   // A second future week, 7 days after the upcoming one, with a meal renamed only there. It is stored, but
   // "Next week" shows the nearest future week, so it stays on the saved upcoming week and never shows this meal.
@@ -744,6 +749,26 @@ function historyItemFor(body, planId) {
 
 /** Rates option `optionId` with `rating` (1-5, or `null` to clear) as the signed-in user. */
 const rate = (optionId, rating) => request(RATINGS, { method: "POST", json: { optionId, rating } });
+
+/**
+ * Marks (`notOrdered` true) or unmarks the rated meal's slot (the current week's Monday second meal) as not
+ * ordered, as the signed-in user, or the second user with `cookies: secondJar`.
+ */
+const markRatedMeal = (notOrdered, cookies = jar) => {
+  if (!currentPlanId) return stepFailure("no current plan_id");
+  const day = currentDelivery.days[0];
+  return request(NOT_ORDERED, {
+    method: "POST",
+    json: { planId: currentPlanId, date: day.date, mealType: day.meals[1].type, notOrdered },
+    cookies,
+  });
+};
+
+/** Whether `body` is the not-ordered route's answer for one slot, marked (`notOrdered`) or not. */
+const markedOneSlot = (notOrdered) => [
+  `not_ordered: ${notOrdered}, slots: 1`,
+  (body) => jsonField(body, "not_ordered") === notOrdered && jsonField(body, "slots") === 1,
+];
 
 /** Whether the dashboard's "This week" shows the rated meal's faces with one pressed (`pressed`) or none. */
 const ratedFacePressed = (pressed) => [
@@ -1196,6 +1221,70 @@ const steps = KEEPALIVE_EXPECT_FAILURE
             },
           ],
         },
+      ],
+      [
+        "marking not ordered without session is rejected",
+        () =>
+          request(NOT_ORDERED, {
+            method: "POST",
+            json: { planId: randomUUID(), date: isoDate(Date.now()), notOrdered: true },
+            headers: { Cookie: "" },
+          }),
+        { status: 401 },
+      ],
+      [
+        // A null mark would raise 22004 in SQL; the route's schema must refuse it first.
+        "marking not ordered without a true or false mark is rejected",
+        () =>
+          currentPlanId
+            ? request(NOT_ORDERED, {
+                method: "POST",
+                json: { planId: currentPlanId, date: currentDelivery.days[0].date, notOrdered: null },
+              })
+            : stepFailure("no current plan_id"),
+        { status: 400, body: ["error: invalid_request", (body) => jsonField(body, "error") === "invalid_request"] },
+      ],
+      [
+        // The rated meal: marking it deletes its 5/5 rating; the steps below rate it again, so the upcoming
+        // week's re-pick ends where it was.
+        "marking a chosen meal of this week not ordered is saved",
+        () => markRatedMeal(true),
+        { status: 200, body: markedOneSlot(true) },
+      ],
+      [
+        "rating a meal marked not ordered is refused",
+        () => (ratedOptionId ? rate(ratedOptionId, RATING) : stepFailure("no rated option id")),
+        { status: 409, body: ["error: not_rateable", (body) => jsonField(body, "error") === "not_rateable"] },
+      ],
+      [
+        "undoing the not-ordered mark is saved",
+        () => markRatedMeal(false),
+        { status: 200, body: markedOneSlot(false) },
+      ],
+      [
+        "the unmarked meal is rated again",
+        () => (ratedOptionId ? rate(ratedOptionId, RATING) : stepFailure("no rated option id")),
+        { status: 200, body: [`rating: ${RATING}`, (body) => jsonField(body, "rating") === RATING] },
+      ],
+      [
+        "older-week delivery for the signed-in user is stored",
+        async () => {
+          const result = await deliver(olderDelivery);
+          olderPlanId = jsonField(result.body, "plan_id");
+          return result;
+        },
+        { status: 200, body: ["account_created: false", (body) => jsonField(body, "account_created") === false] },
+      ],
+      [
+        "marking a day older than today - 7 is locked",
+        () =>
+          olderPlanId
+            ? request(NOT_ORDERED, {
+                method: "POST",
+                json: { planId: olderPlanId, date: olderDelivery.days[0].date, notOrdered: true },
+              })
+            : stepFailure("no older plan_id"),
+        { status: 409, body: ["error: mark_locked", (body) => jsonField(body, "error") === "mark_locked"] },
       ],
       [
         // A first delivery of a started week is stored; only a changed re-send of one is refused.
@@ -1707,6 +1796,11 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         { status: 404, body: ["error: not_found", (body) => jsonField(body, "error") === "not_found"] },
       ],
       [
+        "second user: marking the smoke user's meal not ordered is not found",
+        () => markRatedMeal(true, secondJar),
+        { status: 404, body: ["error: not_found", (body) => jsonField(body, "error") === "not_found"] },
+      ],
+      [
         "second user: history hides the smoke user's past week",
         () => (pastPlanId ? requestAsSecond(`/history/${pastPlanId}`) : stepFailure("no past plan_id")),
         { status: 404, body: ["contains 'Plan not found'", (body) => body.includes("Plan not found")] },
@@ -1726,11 +1820,12 @@ const steps = KEEPALIVE_EXPECT_FAILURE
               },
               { status: 200 },
             ],
-            // The second user has a plan and its options but no rating (their only week hasn't started).
+            // The second user has a plan and its options but no rating or not-ordered mark.
             ...[
               ["weekly_plans", true],
               ["plan_meal_options", true],
               ["meal_ratings", false],
+              ["plan_not_ordered_slots", false],
             ].map(([table, requireOwnRows]) => [
               `second user: database API GET ${table} returns only their own rows`,
               async () => {

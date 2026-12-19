@@ -244,6 +244,45 @@ describe("groupPlanOptions", () => {
     });
   });
 
+  describe("with not-ordered marks", () => {
+    const rows = [
+      row("2026-10-05", "breakfast", 0, 5, true, true),
+      row("2026-10-05", "lunch", 0, 5, true, true),
+      row("2026-10-06", "lunch", 0, 5, true, true),
+    ];
+
+    it("flags only the marked slot", () => {
+      const days = groupPlanOptions(rows, undefined, [{ meal_date: "2026-10-05", meal_type: "lunch" }]);
+
+      expect(days.map((day) => day.slots.map((slot) => [slot.mealType, slot.notOrdered]))).toEqual([
+        [
+          ["breakfast", false],
+          ["lunch", true],
+        ],
+        [["lunch", false]],
+      ]);
+    });
+
+    it("ignores marks of other dates or meal types, and keeps the chosen option of a marked slot", () => {
+      const days = groupPlanOptions(rows, undefined, [
+        { meal_date: "2026-10-07", meal_type: "lunch" },
+        { meal_date: "2026-10-06", meal_type: "dinner" },
+        { meal_date: "2026-10-06", meal_type: "lunch" },
+      ]);
+
+      expect(days.flatMap((day) => day.slots.map((slot) => slot.notOrdered))).toEqual([false, false, true]);
+      expect(days[1].slots[0].chosen).toBe(rows[2]);
+    });
+
+    it("marks no slot without marks", () => {
+      expect(groupPlanOptions(rows).flatMap((day) => day.slots.map((slot) => slot.notOrdered))).toEqual([
+        false,
+        false,
+        false,
+      ]);
+    });
+  });
+
   it("skips rows whose meal type is unknown", () => {
     const rows = [row("2026-10-05", "brunch", 0, 9, true), row("2026-10-05", "dinner", 0, 5, true)];
 

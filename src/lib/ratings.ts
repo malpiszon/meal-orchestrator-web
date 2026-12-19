@@ -40,9 +40,25 @@ export function isRateable(mealDate: string, today: string): boolean {
 }
 
 /**
- * Whether every chosen meal of `day` has a stored rating (any value, 1 included). Ratings on options that
- * aren't chosen don't count; a day with no slots is not fully rated.
+ * Whether a slot on `mealDate` can be marked or unmarked not ordered on `today` (both `YYYY-MM-DD`, `today`
+ * from `todayInWarsaw`): `mealDate >= today - 7`, the start of the rating window; future days always can, as
+ * `public.set_not_ordered` checks.
+ */
+export function isMarkable(mealDate: string, today: string): boolean {
+  // `YYYY-MM-DD` strings compare chronologically.
+  return addDays(today, -7) <= mealDate;
+}
+
+/**
+ * Whether `day` is settled: every slot is marked not ordered or its chosen meal has a stored rating (any
+ * value, 1 included). Ratings on options that aren't chosen don't count; a day with no slots is not fully
+ * rated.
  */
 export function isDayFullyRated(day: PlanDay): boolean {
-  return day.slots.length > 0 && day.slots.every((slot) => slot.chosen.meal_ratings != null);
+  return day.slots.length > 0 && day.slots.every((slot) => slot.notOrdered || slot.chosen.meal_ratings != null);
+}
+
+/** Whether every slot of `day` is marked not ordered; a day with no slots is not. */
+export function isDayNotOrdered(day: PlanDay): boolean {
+  return day.slots.length > 0 && day.slots.every((slot) => slot.notOrdered);
 }
