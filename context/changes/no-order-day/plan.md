@@ -352,13 +352,13 @@ The migration is additive (a new table and functions, two functions redefined wi
 
 #### Automated
 
-- [x] 1.1 Migration applies on a fresh local stack: `npx supabase db reset`
-- [x] 1.2 pgTAP passes, with full output saved to a log: `npx supabase test db`
-- [x] 1.3 Migration replay passes: `npm run test:replay`
+- [x] 1.1 Migration applies on a fresh local stack: `npx supabase db reset` — 7187807
+- [x] 1.2 pgTAP passes, with full output saved to a log: `npx supabase test db` — 7187807
+- [x] 1.3 Migration replay passes: `npm run test:replay` — 7187807
 
 #### Manual
 
-- [x] 1.4 In Studio, `plan_not_ordered_slots` shows RLS enabled with only the select policy
+- [x] 1.4 In Studio, `plan_not_ordered_slots` shows RLS enabled with only the select policy — 7187807
 
 ### Phase 2: API and read path
 

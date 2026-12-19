@@ -9,10 +9,12 @@
 -- - marking a rated meal deletes the rating and re-picks the unsaved upcoming plans offering it, not the
 --   saved ones; rate_meal refuses a marked slot; undo restores no rating but keeps the chosen dish;
 -- - get_plan_recency ignores a marked chosen meal of a saved plan;
--- - a mark never changes saved_at or is_chosen, and a re-delivery of an upcoming week keeps the marks.
+-- - a mark never changes saved_at or is_chosen, and a re-delivery of an upcoming week keeps the marks, also
+--   of a slot a re-send drops and a later one brings back;
+-- - a day mark over two rated meals re-picks the unsaved upcoming plans of both; a null p_not_ordered raises.
 -- Fixture dates are fixed: pg_temp.d(n) is T + n days. Run with `npx supabase test db`.
 begin;
-select plan(44);
+select plan(53);
 
 -- Pin today, as postgres (the helper's owner), before any role switch. Rolled back with the file.
 create or replace function private.warsaw_today()
@@ -75,7 +77,9 @@ insert into auth.users (id, email) values
 -- M: 70..01 started and saved (T-9 .. T-5): OLD on T-8, SOUP and STEW on T-7, RATED on T-5 (rated 1/5).
 -- 70..02 started, unsaved (T .. T+4): NOW on T, LATER on T+2. 70..03 upcoming, unsaved (T+7): RATED or ALT,
 -- ALT picked because of the 1/5. 70..04 upcoming, saved (T+14): RATED or ALT with ALT chosen, and SOUP and
--- STEW on T+15, which get recency notes from T-7. N: 71..01 started (T-7).
+-- STEW on T+15, which get recency notes from T-7. 70..05 (T+28) and 70..06 (T+35), upcoming and unsaved:
+-- SOUP or SOUPALT on T+28 lunch and STEW or STEWALT on T+35 dinner, with the lower-scored ALT chosen (as
+-- if T-7's SOUP and STEW were rated low). N: 71..01 started (T-7).
 insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload, saved_at) values
   ('70000000-0000-0000-0000-000000000001', 'c0c0c0c0-0000-0000-0000-00000000000a', 'ntfy',
    pg_temp.d(-9), pg_temp.d(-5), '{}', '2026-03-15 10:00+00'),
@@ -85,6 +89,10 @@ insert into public.weekly_plans (id, user_id, provider, week_start, week_end, ra
    pg_temp.d(7), pg_temp.d(11), '{}', null),
   ('70000000-0000-0000-0000-000000000004', 'c0c0c0c0-0000-0000-0000-00000000000a', 'ntfy',
    pg_temp.d(14), pg_temp.d(18), '{}', '2026-03-25 10:00+00'),
+  ('70000000-0000-0000-0000-000000000005', 'c0c0c0c0-0000-0000-0000-00000000000a', 'ntfy',
+   pg_temp.d(28), pg_temp.d(32), '{}', null),
+  ('70000000-0000-0000-0000-000000000006', 'c0c0c0c0-0000-0000-0000-00000000000a', 'ntfy',
+   pg_temp.d(35), pg_temp.d(39), '{}', null),
   ('71000000-0000-0000-0000-000000000001', 'c0c0c0c0-0000-0000-0000-00000000000b', 'ntfy',
    pg_temp.d(-7), pg_temp.d(-3), '{}', null);
 
@@ -117,6 +125,14 @@ values
    pg_temp.d(15), 'lunch', 0, 'SOUP', 'SOUP', 8, true, true),
   ('c4000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000004', 'c0c0c0c0-0000-0000-0000-00000000000a',
    pg_temp.d(15), 'dinner', 0, 'STEW', 'STEW', 8, true, true),
+  ('c6000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000005', 'c0c0c0c0-0000-0000-0000-00000000000a',
+   pg_temp.d(28), 'lunch', 0, 'SOUP', 'SOUP', 9, true, false),
+  ('c6000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000005', 'c0c0c0c0-0000-0000-0000-00000000000a',
+   pg_temp.d(28), 'lunch', 1, 'SOUPALT', 'SOUPALT', 5, false, true),
+  ('c7000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-000000000006', 'c0c0c0c0-0000-0000-0000-00000000000a',
+   pg_temp.d(35), 'dinner', 0, 'STEW', 'STEW', 9, true, false),
+  ('c7000000-0000-0000-0000-000000000002', '70000000-0000-0000-0000-000000000006', 'c0c0c0c0-0000-0000-0000-00000000000a',
+   pg_temp.d(35), 'dinner', 1, 'STEWALT', 'STEWALT', 5, false, true),
   ('c5000000-0000-0000-0000-000000000001', '71000000-0000-0000-0000-000000000001', 'c0c0c0c0-0000-0000-0000-00000000000b',
    pg_temp.d(-7), 'lunch', 0, 'SOUP', 'SOUP', 8, true, true);
 
@@ -133,7 +149,8 @@ reset role;
 create temp table snap_chosen as
   select plan_id, meal_date, meal_type, provider_meal_id from public.plan_meal_options
    where user_id = 'c0c0c0c0-0000-0000-0000-00000000000a' and is_chosen
-     and plan_id <> '70000000-0000-0000-0000-000000000003';
+     and plan_id not in ('70000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-000000000005',
+                         '70000000-0000-0000-0000-000000000006');
 
 -- Privileges of the helper.
 select function_privs_are('private', 'repick_unsaved_upcoming', array['uuid', 'text', 'text[]'], 'anon',
@@ -279,6 +296,11 @@ select throws_ok(
   'P0002', 'not_found',
   'not_found: a meal type the plan does not offer on that date'
 );
+select throws_ok(
+  $$ select public.set_not_ordered('70000000-0000-0000-0000-000000000001', pg_temp.d(-7), 'lunch', null) $$,
+  '22004', null,
+  'a null p_not_ordered raises 22004 instead of unmarking'
+);
 reset role;
 select is_empty(
   $$ select 1 from public.plan_not_ordered_slots where plan_id = '71000000-0000-0000-0000-000000000001' $$,
@@ -347,6 +369,35 @@ select is(
 );
 reset role;
 
+-- A whole day with two rated meals: SOUP and STEW on T-7, rated 1/5, are offered by the unsaved T+28 and
+-- T+35 plans. Marking the day deletes both ratings and re-picks both plans.
+insert into public.meal_ratings (option_id, user_id, rating) values
+  ('c1000000-0000-0000-0000-000000000002', 'c0c0c0c0-0000-0000-0000-00000000000a', 1),
+  ('c1000000-0000-0000-0000-000000000004', 'c0c0c0c0-0000-0000-0000-00000000000a', 1);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c0c0c0c0-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is(
+  public.set_not_ordered('70000000-0000-0000-0000-000000000001', pg_temp.d(-7), null, true),
+  2,
+  'rated day: marking T-7 with SOUP and STEW rated returns 2'
+);
+reset role;
+select is_empty(
+  $$ select 1 from public.meal_ratings
+      where option_id in ('c1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000004') $$,
+  'rated day: the day mark deletes both ratings'
+);
+select results_eq(
+  $$ select * from pg_temp.chosen('70000000-0000-0000-0000-000000000005') $$,
+  $$ values (28, 'lunch', 'SOUP') $$,
+  'rated day: the unsaved plan offering SOUP is re-picked'
+);
+select results_eq(
+  $$ select * from pg_temp.chosen('70000000-0000-0000-0000-000000000006') $$,
+  $$ values (35, 'dinner', 'STEW') $$,
+  'rated day: the unsaved plan offering STEW is re-picked'
+);
+
 -- Re-delivery of the upcoming week T+21 (changed payload, same slots plus a new one): the mark stays.
 set local role service_role;
 select is(
@@ -363,6 +414,38 @@ select results_eq(
   're-delivery: the mark of T+21 lunch is kept'
 );
 
+-- A re-send that drops the marked slot keeps the mark stored; one that brings the slot back shows it again.
+set local role service_role;
+select is(
+  pg_temp.send(21, '{"week":"t+21","v":"3"}',
+    pg_temp.o(21, 'dinner', 0, 'UP3', 8, true), pg_temp.o(22, 'lunch', 0, 'UP4', 8, true)),
+  pg_temp.pid(21),
+  're-delivery: a re-send without T+21 lunch returns its plan_id'
+);
+reset role;
+select results_eq(
+  $$ select * from pg_temp.marks(pg_temp.pid(21)) $$,
+  $$ values (21, 'lunch') $$,
+  're-delivery: the mark of the dropped T+21 lunch is kept'
+);
+set local role service_role;
+select is(
+  pg_temp.send(21, '{"week":"t+21","v":"4"}',
+    pg_temp.o(21, 'lunch', 0, 'UP1', 8, true), pg_temp.o(21, 'dinner', 0, 'UP3', 8, true),
+    pg_temp.o(22, 'lunch', 0, 'UP4', 8, true)),
+  pg_temp.pid(21),
+  're-delivery: a re-send bringing T+21 lunch back returns its plan_id'
+);
+reset role;
+select results_eq(
+  $$ select m.day, m.meal_type from pg_temp.marks(pg_temp.pid(21)) m
+      join public.plan_meal_options o
+        on o.plan_id = pg_temp.pid(21) and o.meal_date = pg_temp.d(m.day) and o.meal_type = m.meal_type
+       and o.is_chosen $$,
+  $$ values (21, 'lunch') $$,
+  're-delivery: the returned T+21 lunch is marked again'
+);
+
 -- No mark changed saved_at, and every chosen dish (except the re-picked and re-sent plans) is as before.
 select results_eq(
   $$ select id, saved_at from public.weekly_plans
@@ -371,7 +454,9 @@ select results_eq(
   $$ values ('70000000-0000-0000-0000-000000000001'::uuid, '2026-03-15 10:00+00'::timestamptz),
             ('70000000-0000-0000-0000-000000000002'::uuid, null::timestamptz),
             ('70000000-0000-0000-0000-000000000003'::uuid, null::timestamptz),
-            ('70000000-0000-0000-0000-000000000004'::uuid, '2026-03-25 10:00+00'::timestamptz) $$,
+            ('70000000-0000-0000-0000-000000000004'::uuid, '2026-03-25 10:00+00'::timestamptz),
+            ('70000000-0000-0000-0000-000000000005'::uuid, null::timestamptz),
+            ('70000000-0000-0000-0000-000000000006'::uuid, null::timestamptz) $$,
   'saved_at: marks and unmarks leave saved_at as it was'
 );
 select ok(
@@ -381,7 +466,8 @@ select ok(
 select set_eq(
   $$ select plan_id, meal_date, meal_type, provider_meal_id from public.plan_meal_options
       where user_id = 'c0c0c0c0-0000-0000-0000-00000000000a' and is_chosen
-        and plan_id not in ('70000000-0000-0000-0000-000000000003', pg_temp.pid(21)) $$,
+        and plan_id not in ('70000000-0000-0000-0000-000000000003', '70000000-0000-0000-0000-000000000005',
+                            '70000000-0000-0000-0000-000000000006', pg_temp.pid(21)) $$,
   $$ select * from snap_chosen where plan_id <> pg_temp.pid(21) $$,
   'undo: marking and unmarking leave every chosen dish in place'
 );
