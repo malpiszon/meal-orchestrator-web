@@ -3,7 +3,7 @@ project: mo-web
 version: 1
 status: draft
 created: 2026-10-10
-updated: 2026-12-19
+updated: 2026-12-20
 prd_version: 1
 main_goal: quality
 top_blocker: time
@@ -136,6 +136,7 @@ None roadmap-wide. PRD Open Questions 4 and 5 are per-slice unknowns of S-01 and
 - **Styled invitation and password-reset emails** — Why parked: nice-to-have, outside M-1 (decided 2026-10-06). The templates in `supabase/templates/` are unstyled (a heading, one sentence and a link). When picked up, reuse the styling of MO's own emails rather than designing new styling. Traces to FR-003, FR-005. Email programs can't use the app's Tailwind classes or design tokens, so the styles must be inline. Production templates are pasted by hand into the Supabase dashboard (see `docs/deployment.md#email-settings-and-templates`).
 - **mo-web visual consistency pass** — Why parked: nice-to-have, outside M-1 (decided 2026-10-06; narrowed 2026-10-17). The logo, favicons and design tokens already exist (the logo shows on the sign-in page), so what is left is an app-wide pass for a consistent look across pages. Its scope differs from S-09, which only replaces the page at `/` with a sign-in page. When picked up, run it through `/10x-ui` one view at a time. It could also give the styled emails above a shared look.
 - **Stale "Keep as recommended" after a re-delivery** — Why parked: nice-to-have, outside the MVP (decided 2026-10-06, from the S-06 review). On a "Next week" page opened before MO re-sends that week, "Keep as recommended" still saves: the plan id survives a re-send, so `confirm_plan` accepts it. What gets saved is MO's latest recommendation, while the open page still shows the old dishes next to "Saved …" until a reload. S-06 then keeps those dishes on later re-sends. It needs a never-saved plan, an open page and a re-send together. A swap on such a page already shows "This plan was updated. Reload to see the latest version." Proposed fix: the page sends the plan's `received_at` (or `mo_run_id`) with confirm, and `confirm_plan` answers `not_found` on a mismatch, so the same reload message shows. That needs a migration (signature change) plus changes to the route, dashboard props, hook, pgTAP and smoke. Traces to FR-010, FR-018.
+- **Server-enforced confirmation before a mark deletes ratings** — Why parked: nice-to-have, found in the S-01 PR review (decided 2026-12-20). The page decides whether to ask "Its rating will be deleted", from the ratings it rendered plus those saved on the page since. A rating saved in another tab or device after the page loaded is unknown to it, so marking that meal (or its day) deletes the rating without asking, and undo doesn't bring it back. Ratings saved on the same page, including one still in flight, do ask. Proposed fix: the route takes a `confirm` flag, `set_not_ordered` answers 409 `has_ratings` when it would delete ratings without it, and the page then shows the dialog and sends again. That needs a migration (signature change) plus the route, hook, pgTAP, RPC contract, smoke and docs. Traces to FR-020, US-09.
 
 ## Milestone History
 
