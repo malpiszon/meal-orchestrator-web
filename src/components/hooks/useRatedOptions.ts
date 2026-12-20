@@ -9,17 +9,29 @@ interface RatedDetail {
   rated: boolean;
 }
 
+// Ratings announced on this page so far. Islands share this module, so a menu that hydrates after a rating (e.g.
+// `client:visible` with its day header off-screen) still starts from it rather than the server's stale list.
+const announced = new Map<string, boolean>();
+
 /** Announces a saved rating (or its clear) of `optionId` to every island on the page. */
 export function announceRating(optionId: string, rating: number | null): void {
+  announced.set(optionId, rating !== null);
   window.dispatchEvent(new CustomEvent<RatedDetail>(RATED_EVENT, { detail: { optionId, rated: rating !== null } }));
 }
 
 /**
- * Which of `optionIds` are rated: starts from the server-rendered `ratedOptionIds` and follows the ratings saved
- * on this page since.
+ * Which of `optionIds` are rated: starts from the server-rendered `ratedOptionIds` with the ratings announced on
+ * this page before mounting laid over them, and follows the ones announced since.
  */
 export function useRatedOptions(optionIds: string[], ratedOptionIds: string[]): ReadonlySet<string> {
-  const [rated, setRated] = useState<ReadonlySet<string>>(() => new Set(ratedOptionIds));
+  const [rated, setRated] = useState<ReadonlySet<string>>(() => {
+    const initial = new Set(ratedOptionIds);
+    for (const [optionId, isRated] of announced) {
+      if (isRated) initial.add(optionId);
+      else initial.delete(optionId);
+    }
+    return initial;
+  });
 
   useEffect(() => {
     function onRated(event: Event): void {

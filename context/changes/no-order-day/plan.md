@@ -191,6 +191,15 @@ Expose the write as a JSON route, load marks with every plan, and make grouping 
 
 Add the controls to "This week", `/history/<id>` and "Next week", with a confirmation when ratings would be deleted.
 
+**Addendum (decided in manual testing, shipped in 41c0228).** The Changes Required below are the original plan; what shipped differs as follows:
+
+- Controls: one horizontal "…" menu per day (`DayNotOrderedMenu.tsx` on server-rendered views, `NotOrderedMenu.tsx` shared with the editor) listing "Day not ordered" and "<Meal> not ordered" for each unmarked meal, instead of "Not ordered" / "Day not ordered" text buttons. "Undo" stays a visible button (`NotOrderedUndo.tsx`) on a marked meal and on a fully marked day. `NotOrderedToggle.tsx` doesn't exist.
+- A marked meal shows only its meal type, "Not ordered" and "Undo": no dish name.
+- The confirmation follows ratings saved since the page loaded: props are `optionIds` / `ratedOptionIds`, not `hasRating`, and `useRatedOptions.ts` listens for the `mo:meal-rated` event that `useMealRating` sends.
+- The dashboard keeps the open tab in `?tab=current|upcoming` (read by the server through `openPlanTab`, updated by `PlanTabs` with `history.replaceState`), so the reload after a mark stays on "This week".
+- The "Next week" editor also collapses a fully marked day to the compact "Not ordered" card.
+- The stock alert-dialog's `bg-black/50` overlay is kept: stock `src/components/ui/` files stay unmodified.
+
 ### Changes Required:
 
 #### 1. Confirmation dialog component
@@ -377,16 +386,16 @@ The migration is additive (a new table and functions, two functions redefined wi
 
 #### Automated
 
-- [x] 3.1 Lint passes: `npm run lint`
-- [x] 3.2 Unit tests pass: `npm test`
-- [x] 3.3 E2E passes, including the new spec: `npm run test:e2e`
+- [x] 3.1 Lint passes: `npm run lint` — 41c0228
+- [x] 3.2 Unit tests pass: `npm test` — 41c0228
+- [x] 3.3 E2E passes, including the new spec: `npm run test:e2e` — 41c0228
 
 #### Manual
 
-- [x] 3.4 On a phone-width screen, "This week": mark one meal, mark a whole day, undo both; controls fit and read clearly in light and dark mode
-- [x] 3.5 Marking a rated meal shows the confirmation; cancelling it changes nothing
-- [x] 3.6 "Next week": marking and undoing a slot and a day update in place, and the status line stays "Not saved yet" on an unsaved plan
-- [x] 3.7 `/history/<id>` of last week: a day within the window is markable, an older one shows no controls
+- [x] 3.4 On a phone-width screen, "This week": mark one meal, mark a whole day, undo both; controls fit and read clearly in light and dark mode — 41c0228
+- [x] 3.5 Marking a rated meal shows the confirmation; cancelling it changes nothing — 41c0228
+- [x] 3.6 "Next week": marking and undoing a slot and a day update in place, and the status line stays "Not saved yet" on an unsaved plan — 41c0228
+- [x] 3.7 `/history/<id>` of last week: a day within the window is markable, an older one shows no controls — 41c0228
 
 ### Phase 4: Docs
 

@@ -58,6 +58,9 @@ interface SlotFieldsetProps {
   recency: Record<string, string>;
   ratings: Record<string, number>;
   disabled: boolean;
+  /** While a request is in flight: "Undo" stays focusable (`aria-disabled`) and the hook ignores the tap. */
+  pending: boolean;
+  locked: boolean;
   onChoose: (optionId: string) => void;
   /** Undoes the slot's not-ordered mark. */
   onUndo: () => void;
@@ -76,6 +79,8 @@ function SlotFieldset({
   recency,
   ratings,
   disabled,
+  pending,
+  locked,
   onChoose,
   onUndo,
 }: SlotFieldsetProps) {
@@ -87,7 +92,7 @@ function SlotFieldset({
         </h4>
         <div className="flex items-center justify-between gap-3">
           <p className="font-medium">Not ordered</p>
-          <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onUndo}>
+          <Button type="button" variant="outline" size="sm" aria-disabled={pending} disabled={locked} onClick={onUndo}>
             Undo<span className="sr-only">: {`${mealTypeLabel(slot.mealType)}, ${dayLabel}`}</span>
           </Button>
         </div>
@@ -249,7 +254,9 @@ export default function UpcomingWeekEditor({
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={disabled}
+                  // While saving, stay focusable (a disabled button loses focus); the hook ignores the tap.
+                  aria-disabled={pending}
+                  disabled={locked}
                   onClick={() => {
                     void markNotOrdered(day.date, null, keys, false);
                   }}
@@ -272,7 +279,8 @@ export default function UpcomingWeekEditor({
                     .filter((slot) => !notOrdered.has(slotKey(day.date, slot.mealType)))
                     .map((slot) => slot.mealType)}
                   srContext={day.label}
-                  disabled={disabled}
+                  pending={pending}
+                  disabled={locked}
                   onSelect={(mealType) => {
                     void markNotOrdered(day.date, mealType, mealType ? [slotKey(day.date, mealType)] : keys, true);
                   }}
@@ -293,6 +301,8 @@ export default function UpcomingWeekEditor({
                     recency={recency}
                     ratings={ratings}
                     disabled={disabled}
+                    pending={pending}
+                    locked={locked}
                     onChoose={(optionId) => {
                       choose(key, optionId);
                     }}

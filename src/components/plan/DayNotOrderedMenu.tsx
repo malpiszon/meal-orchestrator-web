@@ -75,6 +75,8 @@ export default function DayNotOrderedMenu({
         disabled={locked}
         triggerRef={triggerRef}
         onSelect={(mealType) => {
+          // A mark is in flight and the page reloads when it lands: don't open the dialog for a pick it would drop.
+          if (pending) return;
           if (hasRating(mealType)) {
             openingDialog.current = true;
             setTarget(mealType);

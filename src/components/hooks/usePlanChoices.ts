@@ -132,6 +132,8 @@ export function usePlanChoices({
         return next;
       });
     } else {
+      // Unlike a swap's, a 409 here (`mark_locked`) doesn't set `locked`: that would show "the plan has started".
+      // An upcoming week is always inside the mark window, so it isn't expected.
       setError(notOrderedErrorMessage(result.status));
     }
     setPending(null);
