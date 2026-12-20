@@ -51,12 +51,16 @@ export function useMealRating(optionId: string, initialRating: number | null) {
     setRating(next);
     setPending(true);
     setError(null);
+    // While the request runs, the rating may already be stored: tell the not-ordered menu the meal counts as
+    // rated if it was or will be, so a mark asks first. The answer below announces the real state.
+    announceRating(optionId, next ?? previous);
     const result = await postRating(optionId, next);
     if (result.ok) {
       setRating(result.rating);
       announceRating(optionId, result.rating);
     } else {
       setRating(previous);
+      announceRating(optionId, previous);
       if (result.status === 409) {
         setLocked(true);
         setError(CLOSED_MESSAGE);

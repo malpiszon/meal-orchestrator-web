@@ -1,54 +1,47 @@
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 // Islands don't share React state: a saved rating is announced on `window` so the not-ordered menu of the meal's
 // day knows, without a reload, that marking it would delete a rating.
 const RATED_EVENT = "mo:meal-rated";
 
-interface RatedDetail {
-  optionId: string;
-  rated: boolean;
-}
-
 // Ratings announced on this page so far. Islands share this module, so a menu that hydrates after a rating (e.g.
 // `client:visible` with its day header off-screen) still starts from it rather than the server's stale list.
 const announced = new Map<string, boolean>();
+// Bumped on every announcement: the snapshot `useSyncExternalStore` compares, which also catches an announcement
+// made between an island's first render and its subscription.
+let version = 0;
 
 /** Announces a saved rating (or its clear) of `optionId` to every island on the page. */
 export function announceRating(optionId: string, rating: number | null): void {
   announced.set(optionId, rating !== null);
-  window.dispatchEvent(new CustomEvent<RatedDetail>(RATED_EVENT, { detail: { optionId, rated: rating !== null } }));
+  version += 1;
+  window.dispatchEvent(new Event(RATED_EVENT));
 }
 
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(RATED_EVENT, onChange);
+  return () => {
+    window.removeEventListener(RATED_EVENT, onChange);
+  };
+}
+
+const getVersion = (): number => version;
+const getServerVersion = (): number => 0;
+
 /**
- * Which of `optionIds` are rated: starts from the server-rendered `ratedOptionIds` with the ratings announced on
- * this page before mounting laid over them, and follows the ones announced since.
+ * Which of `optionIds` are rated: the server-rendered `ratedOptionIds` with the ratings announced on this page laid
+ * over them, following every later announcement.
  */
 export function useRatedOptions(optionIds: string[], ratedOptionIds: string[]): ReadonlySet<string> {
-  const [rated, setRated] = useState<ReadonlySet<string>>(() => {
-    const initial = new Set(ratedOptionIds);
+  const current = useSyncExternalStore(subscribe, getVersion, getServerVersion);
+  return useMemo(() => {
+    const rated = new Set(ratedOptionIds);
+    if (current === 0) return rated;
     for (const [optionId, isRated] of announced) {
-      if (isRated) initial.add(optionId);
-      else initial.delete(optionId);
+      if (!optionIds.includes(optionId)) continue;
+      if (isRated) rated.add(optionId);
+      else rated.delete(optionId);
     }
-    return initial;
-  });
-
-  useEffect(() => {
-    function onRated(event: Event): void {
-      const { optionId, rated: isRated } = (event as CustomEvent<RatedDetail>).detail;
-      if (!optionIds.includes(optionId)) return;
-      setRated((previous) => {
-        const next = new Set(previous);
-        if (isRated) next.add(optionId);
-        else next.delete(optionId);
-        return next;
-      });
-    }
-    window.addEventListener(RATED_EVENT, onRated);
-    return () => {
-      window.removeEventListener(RATED_EVENT, onRated);
-    };
-  }, [optionIds]);
-
-  return rated;
+    return rated;
+  }, [current, optionIds, ratedOptionIds]);
 }

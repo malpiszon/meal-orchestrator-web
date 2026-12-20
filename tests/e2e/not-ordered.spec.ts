@@ -37,7 +37,9 @@ const menuButton = (day: Locator): Locator => day.getByRole("button", { name: /^
 
 /** Waits until the island holding `control` has hydrated (Astro removes the island's `ssr` attribute then). */
 async function waitForHydration(page: Page, control: Locator): Promise<void> {
-  await expect(page.locator("astro-island", { has: control })).not.toHaveAttribute("ssr");
+  // The nearest island: `page.locator("astro-island", { has: control })` matches only the outer PlanTabs island,
+  // as `control` is chained from its tab panel.
+  await expect(control.locator("xpath=ancestor::astro-island[1]")).not.toHaveAttribute("ssr");
 }
 
 /** Opens the "…" menu of `day` once its island has hydrated. */
