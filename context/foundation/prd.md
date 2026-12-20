@@ -148,7 +148,9 @@ No secondary persona for MVP — mo-web has only one type of user (no roles/admi
 #### Acceptance Criteria
 
 - A whole day or a single meal can be marked, and the mark can be undone.
-- Marks can still be set or undone after the plan's first day, until a per-day cut-off (Open Question 4): the provider accepts order changes until about 2 days before each day, so these decisions are also made during the week.
+- Marks can still be set or undone after the plan's first day, because the provider accepts order changes until about 2 days before each day, so these decisions are also made during the week. The cut-off is the rating window's start: a day or a meal can be marked or unmarked while its date is today minus 7 days or later (Europe/Warsaw); future days always can (Open Question 4).
+- Marking a rated meal, or a day with a rated meal, asks for confirmation first, then deletes the rating; undo doesn't restore it.
+- A mark never saves the plan: a plan that wasn't saved stays not saved.
 - A meal marked not ordered asks for no rating, gives no recency note on later plans, is left out of the nutrition summary, and doesn't keep its day from collapsing to "All rated".
 
 ## Functional Requirements
@@ -185,7 +187,7 @@ A plan moves through three states, clarified during the FR Socrates round and re
   > Socrates: No counter-argument; stands as written. Context surfaced: MO always validates its output before delivering it, so mo-web receives a complete menu or nothing. "Full menu" = the user's subscribed meal-count (2 for breakfast+lunch, up to 5 for the full suite) × per-meal variants (currently 3, since MO supports one provider) — well-defined by MO's payload, not ambiguous.
 - FR-010: User can save the upcoming plan (as-is or with swaps) as many times as they like until the plan's first day; mo-web records whether the user saved the plan. Priority: must-have
   > Socrates: Counter-argument considered: "overlaps with FR-011 (plan moves to history) — unclear what explicit saving adds." Resolution (revised 2026-09-23): kept both, with separate jobs. FR-010 lets the user keep their swaps and records that they confirmed the plan, which is useful to know later. Saving locks nothing: the user can change and re-save the plan until its first day, and only the date stops changes. FR-011 moves a plan into history when the next MO delivery arrives, whether or not the user saved it. No scheduled processing and no separate "finalized" state exist. The provider's own meal-change deadlines are per-provider and are not mirrored (see Non-Goals).
-- FR-020: User can mark a whole day, or a single meal, of a plan as not ordered, and undo the mark, also after the plan's first day until a per-day cut-off (Open Question 4). A meal marked not ordered counts as no meal: it can't be rated, gives no recency annotation and is left out of nutrition summaries. Priority: must-have
+- FR-020: User can mark a whole day, or a single meal, of a plan as not ordered, and undo the mark, also after the plan's first day, while the meal's date is today minus 7 days or later (the rating window's start; future days always can). A meal marked not ordered counts as no meal: it can't be rated, gives no recency annotation and is left out of nutrition summaries. Marking a rated meal deletes its rating after the user confirms, and a mark never saves the plan (FR-010). Priority: must-have
   > Context (2026-12-18, change `no-order-day`): MO has no calendar and always delivers the whole menu, so days the user doesn't order (travel) and meals dropped from an order (dessert after an event's cake) still show as chosen. Seen in the spouse's account as rating prompts and as meals shown as her plan.
 - FR-021: A plan that has started and was never saved shows its meals as unknown, not as the user's choices, because mo-web doesn't know what was ordered. Priority: must-have
   > Context (2026-12-18, change `no-order-day`): such weeks were mostly ordered at the provider, just not recorded in mo-web, so they are unknown rather than not ordered; marking them "not ordered" would replace one false record with another. Extends the FR-008 update of 2026-10-06 (no annotations from never-saved plans) to the rest of the pages; which consequences follow is Open Question 5.
@@ -240,7 +242,7 @@ mo-web helps the user decide which meals to swap in their upcoming plan by surfa
 
 The rule consumes two user-facing inputs: the meals in the upcoming plan MO just recommended, and the user's own history of past plans (plus, once implemented, their own ratings of previously-eaten meals). Its output is, per meal in the upcoming plan, a recency fact ("last appeared N days/weeks ago" or no annotation if it hasn't recurred) and, when a rating exists, the user's own score for that meal. The user encounters this inline on the dashboard next to each meal in the upcoming plan — the annotation described in FR-008, enriched by FR-013's ratings once that's built — so the decision to swap or keep a meal is informed by the user's own history rather than made blind.
 
-Three date rules limit what the user can do. A plan's meal choices can be changed only before its first day. A day or a meal can be marked not ordered, or unmarked, until its own cut-off (FR-020, Open Question 4). A meal can be rated only on its own day or within the following 7 days (a best-guess value, to be tuned). No explicit approval step exists: a plan becomes history when a newer one arrives, whether or not the user saved it.
+Three date rules limit what the user can do. A plan's meal choices can be changed only before its first day. A day or a meal can be marked not ordered, or unmarked, while its date is today minus 7 days or later, the start of the rating window; future days always can (FR-020). A meal can be rated only on its own day or within the following 7 days (a best-guess value, to be tuned). No explicit approval step exists: a plan becomes history when a newer one arrives, whether or not the user saved it.
 
 ## Access Control
 
@@ -263,11 +265,11 @@ Unauthenticated visitors are redirected to login; the dashboard and history are 
 
 ## Open Questions
 
-Questions 1-3 were answered by 2026-10-17 and 6 on 2026-12-19; 4 and 5 are open (2026-12-18, owner: the `/10x-plan` of roadmap items S-01 and S-02):
+Questions 1-3 were answered by 2026-10-17, 6 on 2026-12-19 and 4 on 2026-12-20; 5 is open (2026-12-18, owner: the `/10x-plan` of roadmap item S-02):
 
 1. **Payload completeness (provider-side meal ID).** Answered: MO sends `provider_meal_id` for every variant, and the contract in `docs/mo-delivery-contract.md` is implemented on both sides.
 2. **Macro/nutritional data in MO's payload.** Answered: the checked MO run sent all seven values for every variant (see FR-014). The delivery contract permits missing values, and mo-web stores each supplied value.
 3. **Format of MO's historical debug-artifact logs.** Answered: parseable, but they hold no history from before mo-web, so FR-016 is not pursued.
-4. **Cut-off for not-ordered marks (FR-020).** The provider accepts order changes until about 2 days before each day, but provider deadlines aren't mirrored. Until when can a day or a meal be marked or unmarked: until the day itself, or later as a correction (e.g. within the rating window)?
+4. **Cut-off for not-ordered marks (FR-020).** The provider accepts order changes until about 2 days before each day, but provider deadlines aren't mirrored. Until when can a day or a meal be marked or unmarked: until the day itself, or later as a correction (e.g. within the rating window)? Answered (2026-12-20): within the rating window. A day or a meal can be marked or unmarked while its date is today minus 7 days or later (Europe/Warsaw), so a mark can still correct a recent day; future days always can, and older days are locked.
 5. **Never-saved started plans (FR-021).** Those weeks were mostly ordered, and ratings feed the suggested picks. Do their suggested picks keep rating prompts, or show none? Do they count in the nutrition summary and toward "All rated"?
 6. **Overlap with the parked "Didn't eat" mark.** Its "cancelled" case is covered by FR-020. Does the rest (given away, spoiled) stay parked, or join the same milestone? Answered (2026-12-19): it joins the same milestone, as roadmap item S-03.

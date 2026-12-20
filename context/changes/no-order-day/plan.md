@@ -401,8 +401,8 @@ The migration is additive (a new table and functions, two functions redefined wi
 
 #### Automated
 
-- [ ] 4.1 Prettier check passes on docs: `npx prettier --check docs context/foundation/prd.md`
+- [x] 4.1 Prettier check passes on docs: `npx prettier --check docs context/foundation/prd.md`
 
 #### Manual
 
-- [ ] 4.2 `docs/api.md` describes every response of `POST /api/plans/not-ordered` and matches the route's code
+- [x] 4.2 `docs/api.md` describes every response of `POST /api/plans/not-ordered` and matches the route's code
