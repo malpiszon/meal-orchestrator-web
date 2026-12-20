@@ -240,3 +240,17 @@ export function defaultPlanTab(
 ): PlanTab {
   return upcoming && (upcoming.saved_at === null || !current) ? "upcoming" : "current";
 }
+
+/**
+ * The tab the dashboard renders open: the one named by its `?tab=` query (`requested`, kept there by `PlanTabs`
+ * so a reload stays on it) when that week has a plan, else `defaultPlanTab`. Any other value is ignored.
+ */
+export function openPlanTab(
+  requested: string | null,
+  current: Pick<WeeklyPlan, "id"> | null,
+  upcoming: Pick<WeeklyPlan, "saved_at"> | null,
+): PlanTab {
+  if (requested === "current" && current) return "current";
+  if (requested === "upcoming" && upcoming) return "upcoming";
+  return defaultPlanTab(current, upcoming);
+}

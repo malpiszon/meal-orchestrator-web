@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { announceRating } from "@/components/hooks/useRatedOptions";
 import type { RatingValue } from "@/lib/ratings";
 
 const CLOSED_MESSAGE = "Rating for this meal has closed.";
@@ -53,6 +54,7 @@ export function useMealRating(optionId: string, initialRating: number | null) {
     const result = await postRating(optionId, next);
     if (result.ok) {
       setRating(result.rating);
+      announceRating(optionId, result.rating);
     } else {
       setRating(previous);
       if (result.status === 409) {

@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
+import { notOrderedErrorMessage, postNotOrdered } from "@/components/hooks/useNotOrdered";
 import { formatSavedAt } from "@/lib/plans";
+import type { MealType } from "@/types";
 
 /** The radio-group key of a meal slot: one per day and meal type, e.g. `2026-10-12:lunch`. */
 export function slotKey(date: string, mealType: string): string {
@@ -20,6 +22,8 @@ interface UsePlanChoicesOptions {
   initialSavedAtLabel: string | null;
   /** Option id → last earlier planned date (`YYYY-MM-DD`). */
   initialRecency: Record<string, string>;
+  /** Slot keys (`slotKey`) of the slots marked not ordered, as rendered by the server. */
+  initialNotOrdered: string[];
 }
 
 type SaveResult = { ok: true; savedAt: string; recency: Record<string, string> | null } | { ok: false; status: number };
@@ -48,18 +52,28 @@ async function postSave(path: string, body: Record<string, string>): Promise<Sav
 }
 
 /**
- * The upcoming week's choices, saved on every change through `/api/plans/choose` and `/api/plans/confirm`.
+ * The upcoming week's choices, saved on every change through `/api/plans/choose` and `/api/plans/confirm`,
+ * and its not-ordered marks, through `/api/plans/not-ordered`. A mark updates from the 200 answer (not
+ * optimistically) and never changes the "Saved" state: a mark isn't a save.
  * Choices update optimistically and revert on error. Only one request is in flight at a time (`pending`
  * disables every input), so two quick taps can't resolve out of order. A 409 means the week has started:
  * `locked` stays true and the inputs stay disabled. A 404 from a swap means MO re-delivered the week and its
  * options were re-created: the page asks for a reload but stays interactive. A confirm on such a stale page
  * isn't detected (the plan id survives a re-delivery) and saves the new delivery's choices.
  */
-export function usePlanChoices({ planId, initialChosen, initialSavedAtLabel, initialRecency }: UsePlanChoicesOptions) {
+export function usePlanChoices({
+  planId,
+  initialChosen,
+  initialSavedAtLabel,
+  initialRecency,
+  initialNotOrdered,
+}: UsePlanChoicesOptions) {
   const [chosen, setChosen] = useState(initialChosen);
+  const [notOrdered, setNotOrdered] = useState<ReadonlySet<string>>(() => new Set(initialNotOrdered));
   const [savedAtLabel, setSavedAtLabel] = useState(initialSavedAtLabel);
   const [recency, setRecency] = useState(initialRecency);
-  const [pending, setPending] = useState(false);
+  // What is in flight: a plan save shows "Saving…" in the status line, a mark doesn't.
+  const [pending, setPending] = useState<"save" | "mark" | null>(null);
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // State updates land on the next render; the ref blocks a second tap in the same tick.
@@ -67,7 +81,7 @@ export function usePlanChoices({ planId, initialChosen, initialSavedAtLabel, ini
 
   async function save(path: string, body: Record<string, string>, revert?: () => void): Promise<void> {
     inFlight.current = true;
-    setPending(true);
+    setPending("save");
     setError(null);
     const result = await postSave(path, body);
     if (result.ok) {
@@ -86,7 +100,41 @@ export function usePlanChoices({ planId, initialChosen, initialSavedAtLabel, ini
         setError(result.status === 401 ? SIGNED_OUT_MESSAGE : FAILED_MESSAGE);
       }
     }
-    setPending(false);
+    setPending(null);
+    inFlight.current = false;
+  }
+
+  /**
+   * Marks the slot of `date` and `mealType` not ordered (`value` true) or undoes it; with `mealType: null`
+   * every slot of the day, whose keys the caller gives in `keys`.
+   */
+  async function markNotOrdered(
+    date: string,
+    mealType: MealType | null,
+    keys: string[],
+    value: boolean,
+  ): Promise<void> {
+    if (inFlight.current || locked) return;
+    inFlight.current = true;
+    setPending("mark");
+    setError(null);
+    const result = await postNotOrdered({ planId, date, mealType, notOrdered: value });
+    if (result.ok) {
+      setNotOrdered((current) => {
+        const next = new Set(current);
+        for (const key of keys) {
+          if (result.notOrdered) {
+            next.add(key);
+          } else {
+            next.delete(key);
+          }
+        }
+        return next;
+      });
+    } else {
+      setError(notOrderedErrorMessage(result.status));
+    }
+    setPending(null);
     inFlight.current = false;
   }
 
@@ -104,5 +152,17 @@ export function usePlanChoices({ planId, initialChosen, initialSavedAtLabel, ini
     void save("/api/plans/confirm", { planId });
   }
 
-  return { chosen, savedAtLabel, recency, pending, locked, error, choose, confirm };
+  return {
+    chosen,
+    notOrdered,
+    savedAtLabel,
+    recency,
+    pending: pending !== null,
+    saving: pending === "save",
+    locked,
+    error,
+    choose,
+    confirm,
+    markNotOrdered,
+  };
 }

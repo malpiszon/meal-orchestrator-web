@@ -377,16 +377,16 @@ The migration is additive (a new table and functions, two functions redefined wi
 
 #### Automated
 
-- [ ] 3.1 Lint passes: `npm run lint`
-- [ ] 3.2 Unit tests pass: `npm test`
-- [ ] 3.3 E2E passes, including the new spec: `npm run test:e2e`
+- [x] 3.1 Lint passes: `npm run lint`
+- [x] 3.2 Unit tests pass: `npm test`
+- [x] 3.3 E2E passes, including the new spec: `npm run test:e2e`
 
 #### Manual
 
-- [ ] 3.4 On a phone-width screen, "This week": mark one meal, mark a whole day, undo both; controls fit and read clearly in light and dark mode
-- [ ] 3.5 Marking a rated meal shows the confirmation; cancelling it changes nothing
-- [ ] 3.6 "Next week": marking and undoing a slot and a day update in place, and the status line stays "Not saved yet" on an unsaved plan
-- [ ] 3.7 `/history/<id>` of last week: a day within the window is markable, an older one shows no controls
+- [x] 3.4 On a phone-width screen, "This week": mark one meal, mark a whole day, undo both; controls fit and read clearly in light and dark mode
+- [x] 3.5 Marking a rated meal shows the confirmation; cancelling it changes nothing
+- [x] 3.6 "Next week": marking and undoing a slot and a day update in place, and the status line stays "Not saved yet" on an unsaved plan
+- [x] 3.7 `/history/<id>` of last week: a day within the window is markable, an older one shows no controls
 
 ### Phase 4: Docs
 

@@ -11,6 +11,7 @@ import {
   formatWeekRange,
   groupPlanOptions,
   mealTypeLabel,
+  openPlanTab,
   todayInWarsaw,
 } from "@/lib/plans";
 import { MEAL_TYPES } from "@/types";
@@ -421,5 +422,33 @@ describe("defaultPlanTab", () => {
 
   it("opens Next week for a saved upcoming plan when this week has no plan", () => {
     expect(defaultPlanTab(null, saved)).toBe("upcoming");
+  });
+});
+
+describe("openPlanTab", () => {
+  const current = { id: "current-plan" };
+  const unsaved = { saved_at: null };
+  const saved = { saved_at: "2026-10-09T16:42:00Z" };
+
+  it("opens the requested tab when its week has a plan", () => {
+    // The default would be the other tab in both cases.
+    expect(openPlanTab("current", current, unsaved)).toBe("current");
+    expect(openPlanTab("upcoming", current, saved)).toBe("upcoming");
+  });
+
+  it("falls back to the default tab without a request", () => {
+    expect(openPlanTab(null, current, unsaved)).toBe("upcoming");
+    expect(openPlanTab(null, current, saved)).toBe("current");
+  });
+
+  it("ignores an unknown value", () => {
+    expect(openPlanTab("history", current, unsaved)).toBe("upcoming");
+    expect(openPlanTab("", current, saved)).toBe("current");
+    expect(openPlanTab("Current", current, unsaved)).toBe("upcoming");
+  });
+
+  it("ignores a request for a week with no plan", () => {
+    expect(openPlanTab("current", null, unsaved)).toBe("upcoming");
+    expect(openPlanTab("upcoming", current, null)).toBe("current");
   });
 });
