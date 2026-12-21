@@ -17,10 +17,10 @@ Issue: #255. Decision and measurements are in the issue body.
 
 ### Phase 1: Hooks
 
-- [x] 1.1 Hook tests pass, including a type error that no longer blocks (`npx vitest run scripts/__tests__/agent-hooks.test.ts`); the new case goes red on the old script
-- [x] 1.2 `npm test` passes; ESLint and Prettier pass on the changed files
+- [x] 1.1 Hook tests pass, including a type error that no longer blocks (`npx vitest run scripts/__tests__/agent-hooks.test.ts`); the new case goes red on the old script — de2d9fd
+- [x] 1.2 `npm test` passes; ESLint and Prettier pass on the changed files — de2d9fd
 
 ### Phase 2: Docs and local phase checks
 
-- [ ] 2.1 Prettier check passes on the changed docs
-- [ ] 2.2 `npm run lint` passes before push
+- [x] 2.1 Prettier check passes on the changed docs
+- [x] 2.2 `npx astro check` and `npm test` pass before push
