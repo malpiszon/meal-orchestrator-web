@@ -41,6 +41,7 @@ Astro 7 SSR app with React 19 islands, Tailwind 4, Supabase auth, and shadcn/ui 
 ## CI
 
 - `docs/testing.md#ci`, `@.github/workflows/ci.yml`
+- Local checks, per plan phase and before a push: `npx astro check` and `npm test` side by side, plus `npx supabase test db` for a database phase. ESLint runs on changed files in the end-of-turn hook. The full `npm run lint`, `build`, `smoke`, `e2e`, `test:replay` and a routine `db reset` run in CI only (run them locally only to debug a failure), so plans list them under CI, not as local criteria. Why: on this checkout they cost minutes each, and CI runs them on every PR; an occasional error caught there is the accepted cost.
 
 <!-- BEGIN @malpiszon/ai-toolkit -->
 
