@@ -2,7 +2,7 @@
 // script, inside a throwaway git repo, and asserts the exit code and the channel the message uses
 // (exit 2 + stderr is what Claude sees). git, jq and the scripts are real; ESLint, astro, Vitest
 // and the Supabase CLI are stubs in the throwaway repo's node_modules/.bin that fail on a marker
-// (LINT_ERROR, TYPE_ERROR, TEST_FAIL, PGTAP_FAIL), because the real ones take ~45 s per run here.
+// (LINT_ERROR, TYPE_ERROR, TEST_FAIL, PGTAP_FAIL), because the real ones take minutes here.
 import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
@@ -297,15 +297,24 @@ describe("end-of-turn.sh (Stop)", () => {
     expect(r.stderr).toContain("src/lib/shell-written.ts 1:1 error LINT_ERROR");
   });
 
-  it("reports type errors and failing unit tests in the same message", () => {
+  it("reports lint errors and failing unit tests in the same message", () => {
     const repo = makeRepo();
-    write(repo.root, "src/lib/math.ts", "export const one: number = 'TYPE_ERROR';\n");
+    write(repo.root, "src/lib/math.ts", "export const one = 1; // LINT_ERROR\n");
     write(repo.root, "src/lib/math.test.ts", "// TEST_FAIL\n");
     const r = stop(repo);
     expect(r.status).toBe(2);
-    expect(r.stderr).toContain("astro check fails");
-    expect(r.stderr).toContain("TYPE_ERROR");
+    expect(r.stderr).toContain("ESLint errors in changed files");
     expect(r.stderr).toContain("Unit tests fail");
+    expect(r.stderr).toContain("TEST_FAIL");
+  });
+
+  it("leaves type errors to the phase checks and CI: no typecheck runs", () => {
+    const repo = makeRepo();
+    write(repo.root, "src/lib/math.ts", "export const one: number = 'TYPE_ERROR';\n");
+    const r = stop(repo);
+    expect(r.status).toBe(0);
+    expect(r.stderr).toBe("");
+    expect(stubCalls(repo)).not.toContain("astro");
   });
 
   it("passes on a clean change and does not re-check the same tree next turn", () => {
@@ -314,7 +323,7 @@ describe("end-of-turn.sh (Stop)", () => {
     const first = stop(repo);
     expect(first.status).toBe(0);
     expect(first.stderr).toBe("");
-    expect(stubCalls(repo)).toContain("astro check");
+    expect(stubCalls(repo)).toContain("vitest run");
     rmSync(repo.log);
     expect(stop(repo).status).toBe(0);
     expect(stubCalls(repo)).toBe("");
@@ -440,13 +449,13 @@ describe("end-of-turn.sh (Stop)", () => {
     expect(stop(down).stdout).toContain("not running");
   });
 
-  it("fails visibly when the typechecker is not installed", () => {
+  it("fails visibly when ESLint is not installed", () => {
     const repo = makeRepo();
-    rmSync(path.join(repo.root, "node_modules/.bin/astro"));
+    rmSync(path.join(repo.root, "node_modules/.bin/eslint"));
     write(repo.root, "src/lib/math.ts", "export const one = 1;\nexport const two = 2;\n");
     const r = stop(repo);
     expect(r.status).toBe(2);
-    expect(r.stderr).toContain("node_modules/.bin/astro is missing");
+    expect(r.stderr).toContain("node_modules/.bin/eslint is missing");
   });
 });
 
