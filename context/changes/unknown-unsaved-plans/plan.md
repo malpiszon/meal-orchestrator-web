@@ -214,6 +214,14 @@ Docs describe the unknown state; the PRD records the answer to Open Question 5.
 
 **Contract**: PRD "Open Questions" intro line and item 5; FR-013 and FR-021 notes; walkthrough steps 8-9.
 
+#### 3. Testing docs (added by the Phase 3 review, F1)
+
+**File**: `docs/testing.md`
+
+**Intent**: Describe what Phase 3 changed in the suites: the smoke checks the never-saved current week (no faces, 409 `not_rateable`) and then saves it through the service role before its rating steps; the three rating specs save this week through the service role; `unknown-week.spec.ts` is listed; the env note says the e2e helpers also write `weekly_plans.saved_at`.
+
+**Contract**: The smoke section, the e2e spec list, and the note on the service-role key under the e2e env vars.
+
 ### Success Criteria:
 
 #### Automated Verification:
@@ -294,12 +302,12 @@ The migration deletes 2 production ratings irreversibly (decided) and re-picks t
 
 #### Automated
 
-- [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test` — 1d540fe
 - [ ] 3.2 CI: `npm run smoke` and `npm run test:e2e` pass on the PR
 
 #### Manual
 
-- [x] 3.3 The smoke and e2e diffs keep every previous assertion's intent (no rating check dropped, only moved after the save)
+- [x] 3.3 The smoke and e2e diffs keep every previous assertion's intent (no rating check dropped, only moved after the save) — 1d540fe
 
 ### Phase 4: Docs
 
