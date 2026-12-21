@@ -10,7 +10,7 @@
 -- be called from here; it is checked by the production count after the push.
 -- Fixture dates are fixed: pg_temp.d(n) is T + n days. Run with `npx supabase test db`.
 begin;
-select plan(15);
+select plan(16);
 
 -- Pin today, as postgres (the helper's owner), before any role switch. Rolled back with the file.
 create or replace function private.warsaw_today()
@@ -21,6 +21,9 @@ set search_path = ''
 as $$
   select date '2026-03-30';
 $$;
+
+-- Proves the pin took effect: the real date is never T.
+select is(private.warsaw_today(), date '2026-03-30', 'today is pinned to T (2026-03-30)');
 
 -- The pinned today, T, plus p_day days.
 create function pg_temp.d(p_day int) returns date

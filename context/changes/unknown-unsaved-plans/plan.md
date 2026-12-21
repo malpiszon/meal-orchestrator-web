@@ -303,7 +303,7 @@ The migration deletes 2 production ratings irreversibly (decided) and re-picks t
 #### Automated
 
 - [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test` — 1d540fe
-- [ ] 3.2 CI: `npm run smoke` and `npm run test:e2e` pass on the PR
+- [x] 3.2 CI: `npm run smoke` and `npm run test:e2e` pass on the PR — 2167711
 
 #### Manual
 
