@@ -89,8 +89,9 @@ insert into auth.users (id, email) values
   ('abababab-0000-0000-0000-000000000007', 'boundary-d@test.local');
 
 -- 40..01-03: A, starting T+1, T (unsaved) and T-1 (saved). 50..01: B, saved, starting T-8 (meals T-8 and
--- T-7). 50..02: B, saved, starting T (meals T and T+1); saved, since a never-saved started plan can't be rated. 60..01: D, starting T-7 (LATE eaten on T-2). 60..02 and
--- 60..03: D, unsaved, starting T and T+1, both preselecting LATE over ALT.
+-- T-7). 50..02: B, saved, starting T (meals T and T+1). B's plans are saved because a never-saved started
+-- plan can't be rated. 60..01: D, starting T-7 (LATE eaten on T-2). 60..02 and 60..03: D, unsaved,
+-- starting T and T+1, both preselecting LATE over ALT.
 insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload, saved_at) values
   ('40000000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000004', 'ntfy',
    pg_temp.d(1), pg_temp.d(5), '{}', null),

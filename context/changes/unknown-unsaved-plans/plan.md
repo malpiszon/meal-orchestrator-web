@@ -270,12 +270,12 @@ The migration deletes 2 production ratings irreversibly (decided) and re-picks t
 
 #### Automated
 
-- [x] 1.1 Database tests pass: `npx supabase test db` (full output saved to a log, per lessons.md)
-- [x] 1.2 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 1.1 Database tests pass: `npx supabase test db` (full output saved to a log, per lessons.md) — 921bc6c
+- [x] 1.2 Type check and unit tests pass: `npx astro check` and `npm test` — 921bc6c
 
 #### Manual
 
-- [x] 1.3 On a local stack with a delivered, never-saved current week, `select public.rate_meal(...)` as its user raises `not_rateable`; after setting `saved_at` it rates
+- [x] 1.3 On a local stack with a delivered, never-saved current week, `select public.rate_meal(...)` as its user raises `not_rateable`; after setting `saved_at` it rates — 921bc6c
 
 ### Phase 2: Pages
 

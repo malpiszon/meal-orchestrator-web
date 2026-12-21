@@ -10,7 +10,7 @@
 -- be called from here; it is checked by the production count after the push.
 -- Fixture dates are fixed: pg_temp.d(n) is T + n days. Run with `npx supabase test db`.
 begin;
-select plan(14);
+select plan(15);
 
 -- Pin today, as postgres (the helper's owner), before any role switch. Rolled back with the file.
 create or replace function private.warsaw_today()
@@ -67,6 +67,12 @@ select ok(
      from public.weekly_plans
     where user_id = 'e0e0e0e0-0000-0000-0000-0000000000a1' and week_start = pg_temp.d(-14)),
   'fixture: the late-delivered week starting T-14 is stored and never saved'
+);
+select ok(
+  (select o.is_chosen
+     from public.plan_meal_options o
+    where o.user_id = 'e0e0e0e0-0000-0000-0000-0000000000a1' and o.provider_meal_id = 'LATE'),
+  'fixture: LATE is the chosen option of the late-delivered week, so its refusals below come from saved_at'
 );
 
 set local role authenticated;
