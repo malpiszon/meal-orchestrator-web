@@ -1,7 +1,7 @@
 ---
 change_id: unknown-unsaved-plans
 title: Unknown unsaved plans
-status: impl_reviewed
+status: implemented
 created: 2026-12-21
 updated: 2026-12-21
 archived_at: null
