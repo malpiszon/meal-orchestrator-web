@@ -6,7 +6,10 @@ import {
   getPastPlan,
   getPastPlans,
   getUpcomingPlan,
+  PlanMarkError,
+  planMarkErrorKind,
   PlanWriteError,
+  setNotOrdered,
 } from "@/lib/services/plans";
 import { addDays } from "@/lib/plans";
 import { fakeSupabase, type Row } from "@/test/fake-supabase";
@@ -25,6 +28,7 @@ function week(userId: string, weekStart: string): Row {
     received_at: `${weekStart}T00:00:00Z`,
     saved_at: null,
     plan_meal_options: [],
+    plan_not_ordered_slots: [],
   };
 }
 
@@ -175,5 +179,58 @@ describe("errors keep the Supabase error as cause", () => {
     expect(failure).toBeInstanceOf(PlanWriteError);
     expect((failure as PlanWriteError).kind).toBe("failed");
     expect((failure as PlanWriteError).cause).toBe(supabaseError);
+  });
+});
+
+describe("planMarkErrorKind", () => {
+  it("maps set_not_ordered's deliberate errors", () => {
+    expect(planMarkErrorKind({ code: "P0002", message: "not_found" })).toBe("not_found");
+    expect(planMarkErrorKind({ code: "55000", message: "mark_locked" })).toBe("mark_locked");
+  });
+
+  it("maps anything else to failed", () => {
+    expect(planMarkErrorKind({ code: "55000", message: "plan_locked" })).toBe("failed");
+    expect(planMarkErrorKind({ code: "22004", message: "p_not_ordered must not be null" })).toBe("failed");
+    expect(planMarkErrorKind({ code: "P0002", message: "no rows" })).toBe("failed");
+    expect(planMarkErrorKind({ message: "network" })).toBe("failed");
+  });
+});
+
+describe("setNotOrdered", () => {
+  const input = { planId: "plan-1", date: "2026-10-12", mealType: null, notOrdered: true };
+
+  it("sends the slot to set_not_ordered and returns its slot count", async () => {
+    const rpc = vi.fn(() => Promise.resolve({ data: 3, error: null }));
+    const supabase = { rpc } as unknown as SupabaseClient;
+
+    await expect(setNotOrdered(supabase, input)).resolves.toBe(3);
+    expect(rpc).toHaveBeenCalledWith("set_not_ordered", {
+      p_plan_id: "plan-1",
+      p_meal_date: "2026-10-12",
+      p_meal_type: null,
+      p_not_ordered: true,
+    });
+  });
+
+  it.each([
+    [{ code: "P0002", message: "not_found" }, "not_found"],
+    [{ code: "55000", message: "mark_locked" }, "mark_locked"],
+    [{ code: "57014", message: "canceling statement due to statement timeout" }, "failed"],
+  ])("throws a PlanMarkError for %o, kind %s, keeping the error as cause", async (error, kind) => {
+    const supabase = { rpc: () => Promise.resolve({ data: null, error }) } as unknown as SupabaseClient;
+
+    const failure = await setNotOrdered(supabase, input).catch((caught: unknown) => caught);
+
+    expect(failure).toBeInstanceOf(PlanMarkError);
+    expect((failure as PlanMarkError).kind).toBe(kind);
+    expect((failure as PlanMarkError).cause).toBe(error);
+  });
+
+  it("fails when the function returns no slot count", async () => {
+    const supabase = { rpc: () => Promise.resolve({ data: null, error: null }) } as unknown as SupabaseClient;
+
+    const failure = await setNotOrdered(supabase, input).catch((caught: unknown) => caught);
+
+    expect((failure as PlanMarkError).kind).toBe("failed");
   });
 });

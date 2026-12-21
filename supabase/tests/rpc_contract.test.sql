@@ -7,7 +7,7 @@
 -- overload would make the call ambiguous, so each RPC must have exactly one. Adding a column or a grant
 -- passes; renaming, retyping or revoking what the Worker uses fails. Run with `npx supabase test db`.
 begin;
-select plan(40);
+select plan(47);
 
 -- Identity arguments of every public function named p_name, one element per overload.
 create function pg_temp.args(p_name text) returns text[]
@@ -70,6 +70,14 @@ select is(pg_temp.result('rate_meal'), array['smallint'], 'rate_meal returns the
 select ok(pg_temp.can('authenticated', 'rate_meal'), 'authenticated can execute rate_meal');
 select ok(not pg_temp.can('anon', 'rate_meal'), 'anon cannot execute rate_meal');
 
+-- set_not_ordered: user client, { p_plan_id, p_meal_date, p_meal_type, p_not_ordered } (meal type may be
+-- null for a whole day), the number of slots covered.
+select is(pg_temp.args('set_not_ordered'),
+  array['p_plan_id uuid, p_meal_date date, p_meal_type text, p_not_ordered boolean'], 'set_not_ordered arguments');
+select is(pg_temp.result('set_not_ordered'), array['integer'], 'set_not_ordered returns the slot count as integer');
+select ok(pg_temp.can('authenticated', 'set_not_ordered'), 'authenticated can execute set_not_ordered');
+select ok(not pg_temp.can('anon', 'set_not_ordered'), 'anon cannot execute set_not_ordered');
+
 -- get_plan_ratings: user client, { p_plan_id }, rows of { option_id, rating }.
 select is(pg_temp.args('get_plan_ratings'), array['p_plan_id uuid'], 'get_plan_ratings arguments');
 select is(pg_temp.result('get_plan_ratings'), array['TABLE(option_id uuid, rating smallint)'],
@@ -93,7 +101,8 @@ select ok(pg_temp.can('service_role', 'ingest_weekly_plan'), 'service_role can e
 select ok(not pg_temp.can('anon', 'ingest_weekly_plan'), 'anon cannot execute ingest_weekly_plan');
 
 -- Columns the user client reads: PLAN_SELECT and getPastPlans on weekly_plans (user_id is filtered on),
--- plan_meal_options(*) as PlanMealOption, meal_ratings(rating).
+-- plan_meal_options(*) as PlanMealOption, meal_ratings(rating), and plan_not_ordered_slots(meal_date,
+-- meal_type) from the no-order-day read path.
 select results_eq(
   $$ select column_name::text collate "default", data_type::text collate "default"
        from information_schema.columns
@@ -128,10 +137,22 @@ select results_eq(
   'meal_ratings has the columns the Worker reads'
 );
 
--- The embeds: plan_meal_options(*) follows plan_id, meal_ratings(rating) follows option_id, and option_id
--- being the key makes PostgREST embed one object (or null) instead of an array.
+select results_eq(
+  $$ select column_name::text collate "default", data_type::text collate "default"
+       from information_schema.columns
+      where table_schema = 'public' and table_name = 'plan_not_ordered_slots'
+        and column_name in ('plan_id', 'meal_date', 'meal_type')
+      order by column_name $$,
+  $$ values ('meal_date', 'date'), ('meal_type', 'text'), ('plan_id', 'uuid') $$,
+  'plan_not_ordered_slots has the columns the Worker reads'
+);
+
+-- The embeds: plan_meal_options(*) and plan_not_ordered_slots(...) follow plan_id, meal_ratings(rating)
+-- follows option_id, and option_id being the key makes PostgREST embed one object (or null) instead of an
+-- array.
 select fk_ok('public', 'plan_meal_options', 'plan_id', 'public', 'weekly_plans', 'id');
 select fk_ok('public', 'meal_ratings', 'option_id', 'public', 'plan_meal_options', 'id');
+select fk_ok('public', 'plan_not_ordered_slots', 'plan_id', 'public', 'weekly_plans', 'id');
 select col_is_pk('public', 'meal_ratings', 'option_id', 'meal_ratings.option_id is the primary key');
 
 select ok(has_table_privilege('authenticated', 'public.weekly_plans', 'select'),
@@ -140,6 +161,8 @@ select ok(has_table_privilege('authenticated', 'public.plan_meal_options', 'sele
   'authenticated can select plan_meal_options');
 select ok(has_table_privilege('authenticated', 'public.meal_ratings', 'select'),
   'authenticated can select meal_ratings');
+select ok(has_table_privilege('authenticated', 'public.plan_not_ordered_slots', 'select'),
+  'authenticated can select plan_not_ordered_slots');
 
 select * from finish();
 rollback;
