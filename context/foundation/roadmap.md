@@ -25,7 +25,7 @@ gh_milestone: "M-3: Plans match what was ordered and eaten"
 **M-3: Plans match what was ordered and eaten** — Status: open
 
 - **Intent:** a slot in a plan can be a known meal, known nothing (the user marked it not ordered, or the meal wasn't eaten) or unknown (a started plan the user never saved), and every page treats each state honestly: no rating prompts, recency notes or "All rated" blockers for meals the user didn't have or never recorded. No-order decisions made during the week, within the provider's window, can be recorded too.
-- **Source materials:** `context/foundation/prd.md` (v1, updated 2026-12-18): US-09, FR-020, FR-021 and Open Questions 4–6, from `context/changes/no-order-day/frame.md`; plus the parked "Didn't eat" mark (user, 2026-12-19: it joins M-3, which answers PRD Open Question 6).
+- **Source materials:** `context/foundation/prd.md` (v1, updated 2026-12-18): US-09, FR-020, FR-021 and Open Questions 4–6, from `context/archive/2026-12-18-no-order-day/frame.md`; plus the parked "Didn't eat" mark (user, 2026-12-19: it joins M-3, which answers PRD Open Question 6).
 - **Done when:** S-01 to S-03 are `done`. S-03 (from the parked item) may instead go back to `## Parked`, with its issue closed as not planned, if time runs short (`top_blocker: time`).
 - **Scope anchors:** US-09, FR-020, FR-021; the "Didn't eat" mark traces to FR-013 and US-08, with the FR-008 and FR-013 updates of 2026-12-18.
 
