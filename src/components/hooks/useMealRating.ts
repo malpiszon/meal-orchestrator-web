@@ -60,7 +60,8 @@ export function useMealRating(optionId: string, initialRating: number | null) {
       announceRating(optionId, result.rating);
     } else {
       setRating(previous);
-      announceRating(optionId, previous);
+      // Status 0 (no or unreadable answer) leaves unknown whether the rating was stored: keep the menu asking.
+      announceRating(optionId, result.status === 0 ? (next ?? previous) : previous);
       if (result.status === 409) {
         setLocked(true);
         setError(CLOSED_MESSAGE);
