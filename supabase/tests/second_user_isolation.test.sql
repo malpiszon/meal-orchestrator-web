@@ -72,6 +72,12 @@ select pg_temp.send('isolation-b@test.local', -7, pg_temp.o(-3, 0, 'SOUP', 8, tr
 select pg_temp.send('isolation-b@test.local', 7, pg_temp.o(8, 0, 'SOUP', 8, true), pg_temp.o(8, 1, 'STEW', 7, false));
 reset role;
 
+-- The weeks starting T-7 were delivered after they started, so no RPC can save them; a never-saved
+-- started week can't be rated, so they are saved directly, as if saved before they started.
+update public.weekly_plans set saved_at = now()
+ where user_id in ('5e5e5e5e-0000-0000-0000-00000000000a', '5e5e5e5e-0000-0000-0000-00000000000b')
+   and week_start = pg_temp.d(-7);
+
 insert into refs (name, id)
 select format('%s_plan_%s', u.who, p.week_start - pg_temp.d(0)), p.id
   from public.weekly_plans p

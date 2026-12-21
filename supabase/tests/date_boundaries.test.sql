@@ -88,8 +88,8 @@ insert into auth.users (id, email) values
   ('ffffffff-0000-0000-0000-000000000006', 'boundary-c@test.local'),
   ('abababab-0000-0000-0000-000000000007', 'boundary-d@test.local');
 
--- 40..01-03: A, starting T+1, T (unsaved) and T-1 (saved). 50..01: B, starting T-8 (meals T-8 and T-7).
--- 50..02: B, starting T (meals T and T+1). 60..01: D, starting T-7 (LATE eaten on T-2). 60..02 and
+-- 40..01-03: A, starting T+1, T (unsaved) and T-1 (saved). 50..01: B, saved, starting T-8 (meals T-8 and
+-- T-7). 50..02: B, saved, starting T (meals T and T+1); saved, since a never-saved started plan can't be rated. 60..01: D, starting T-7 (LATE eaten on T-2). 60..02 and
 -- 60..03: D, unsaved, starting T and T+1, both preselecting LATE over ALT.
 insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload, saved_at) values
   ('40000000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000004', 'ntfy',
@@ -99,9 +99,9 @@ insert into public.weekly_plans (id, user_id, provider, week_start, week_end, ra
   ('40000000-0000-0000-0000-000000000003', 'dddddddd-0000-0000-0000-000000000004', 'ntfy',
    pg_temp.d(-1), pg_temp.d(3), '{}', '2026-03-20 10:00+00'),
   ('50000000-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000005', 'ntfy',
-   pg_temp.d(-pg_temp.rating_window() - 1), pg_temp.d(-pg_temp.rating_window() + 3), '{}', null),
+   pg_temp.d(-pg_temp.rating_window() - 1), pg_temp.d(-pg_temp.rating_window() + 3), '{}', '2026-03-20 10:00+00'),
   ('50000000-0000-0000-0000-000000000002', 'eeeeeeee-0000-0000-0000-000000000005', 'ntfy',
-   pg_temp.d(0), pg_temp.d(4), '{}', null),
+   pg_temp.d(0), pg_temp.d(4), '{}', '2026-03-29 10:00+00'),
   ('60000000-0000-0000-0000-000000000001', 'abababab-0000-0000-0000-000000000007', 'ntfy',
    pg_temp.d(-7), pg_temp.d(-3), '{}', '2026-03-22 10:00+00'),
   ('60000000-0000-0000-0000-000000000002', 'abababab-0000-0000-0000-000000000007', 'ntfy',
