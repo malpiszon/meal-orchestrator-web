@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Stop: sweep everything this turn changed before the agent finishes, one retry.
-#   code changed      -> ESLint on the changed files and `astro check` (in parallel), then the unit suite
+#   code changed      -> ESLint on the changed files and the unit suite, in parallel (no typecheck)
 #   supabase/ changed -> new migrations applied (`migration up`, never a reset), then `supabase test db`
 # A tree identical to the last sweep of its checkout is not checked again: green stays green,
-# and red was already reported (an unrelated question must not re-run ~60 s of checks and
+# and red was already reported (an unrelated question must not re-run ~80 s of checks and
 # send the agent back to work it was not asked to touch).
 export NO_COLOR=1 FORCE_COLOR=0
 command -v jq >/dev/null || { echo "Hook end-of-turn.sh needs jq: install it or port the hook to Node." >&2; exit 2; }
@@ -98,14 +98,16 @@ EOF
   REPORT_ROOT_START=$REPORT
   SKIPPED_ROOT_START=$SKIPPED
   if [ "$CODE" = 1 ]; then
-    if ! missing eslint astro vitest; then
-      # Type-checked ESLint and astro check take ~45 s each on this repo: run them side by side.
+    if ! missing eslint vitest; then
+      # Type-checked ESLint takes ~80 s on this repo: the whole unit suite (~30 s) runs beside it,
+      # which also catches a red test in a module this turn only imported. Type errors are left to
+      # the phase checks and CI (`astro check` alone takes ~2.5 min here).
       if [ "${#LINT[@]}" -gt 0 ]; then
         node_modules/.bin/eslint --quiet --no-warn-ignored "${LINT[@]}" >"$TMP/eslint" 2>&1 </dev/null &
         P_LINT=$!
       fi
-      node_modules/.bin/astro check --minimumSeverity error >"$TMP/astro" 2>&1 </dev/null &
-      P_TYPES=$!
+      node_modules/.bin/vitest run >"$TMP/vitest" 2>&1 </dev/null &
+      P_TEST=$!
       if [ -n "${P_LINT:-}" ] && ! wait "$P_LINT"; then
         REPORT="$REPORT
 ESLint errors in changed files ($ROOT):
@@ -113,17 +115,10 @@ $(cat "$TMP/eslint")
 "
       fi
       unset P_LINT
-      if ! wait "$P_TYPES"; then
-        REPORT="$REPORT
-astro check fails ($ROOT):
-$(sed "s/\x1b\[[0-9;]*m//g" "$TMP/astro" | grep --color=never -vE '^\s*$|^[0-9:]{8} \[|^\(node:|^\(Use `node' | tail -n 80)
-"
-      fi
-      # The whole unit suite takes ~3 s: it also catches a red test in a module this turn only imported.
-      if ! OUT=$(node_modules/.bin/vitest run 2>&1 </dev/null); then
+      if ! wait "$P_TEST"; then
         REPORT="$REPORT
 Unit tests fail ($ROOT):
-$OUT
+$(cat "$TMP/vitest")
 "
       fi
     fi

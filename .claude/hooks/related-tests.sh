@@ -3,8 +3,8 @@
 #   src/lib/**, src/test/** (ts, tsx, js, mjs) -> the Vitest tests related to it (or the test file itself)
 #   supabase/tests/*.sql                       -> that pgTAP file, against local Supabase
 # Exit 2 + stderr is the only combination Claude sees. UI edits (components, pages) have no
-# unit tests here and are left to end-of-turn.sh, as are ESLint (~45 s per file) and
-# `astro check` (~50 s). Migrations are applied at end of turn, once the agent stops editing them.
+# unit tests here and are left to end-of-turn.sh, as is ESLint (~80 s); `astro check` (~2.5 min)
+# is left to the phase checks and CI. Migrations are applied at end of turn, once the agent stops editing them.
 export NO_COLOR=1 FORCE_COLOR=0
 command -v jq >/dev/null || { echo "Hook related-tests.sh needs jq: install it or port the hook to Node." >&2; exit 2; }
 
