@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isDayFullyRated, isDayNotOrdered, isMarkable, isRateable, RATING_FACES, ratingFace } from "@/lib/ratings";
+import {
+  isDayFullyRated,
+  isDayNotOrdered,
+  isDayNotRecorded,
+  isMarkable,
+  isRateable,
+  RATING_FACES,
+  ratingFace,
+} from "@/lib/ratings";
 import type { MealType, PlanDay, PlanMealOption, PlanSlot } from "@/types";
 
 describe("RATING_FACES", () => {
@@ -79,12 +87,25 @@ describe("isDayFullyRated", () => {
   function slot(mealType: MealType, rating: number | null, otherRating: number | null = null): PlanSlot {
     const chosen = option(`${mealType}/chosen`, rating, true);
     const other = option(`${mealType}/other`, otherRating);
-    return { mealType, chosen, others: [other], options: [chosen, other], starredIds: [chosen.id], notOrdered: false };
+    return {
+      mealType,
+      chosen,
+      others: [other],
+      options: [chosen, other],
+      starredIds: [chosen.id],
+      notOrdered: false,
+      unknown: false,
+    };
   }
 
   /** An unrated slot marked not ordered. */
   function marked(mealType: MealType): PlanSlot {
     return { ...slot(mealType, null), notOrdered: true };
+  }
+
+  /** An unrated slot of a never-saved started week. */
+  function unknown(mealType: MealType): PlanSlot {
+    return { ...slot(mealType, null), unknown: true };
   }
 
   function day(...slots: PlanSlot[]): PlanDay {
@@ -117,6 +138,36 @@ describe("isDayFullyRated", () => {
 
   it("a not-ordered slot beside an unrated, unmarked one is not settled", () => {
     expect(isDayFullyRated(day(marked("breakfast"), slot("lunch", null)))).toBe(false);
+  });
+
+  it("every slot unknown is settled", () => {
+    expect(isDayFullyRated(day(unknown("breakfast"), unknown("lunch")))).toBe(true);
+  });
+
+  it("unknown and not-ordered slots together are settled", () => {
+    expect(isDayFullyRated(day(unknown("breakfast"), marked("lunch")))).toBe(true);
+  });
+
+  describe("isDayNotRecorded", () => {
+    it("every slot unknown is not recorded", () => {
+      expect(isDayNotRecorded(day(unknown("breakfast"), unknown("lunch")))).toBe(true);
+    });
+
+    it("unknown and not-ordered slots together are not recorded", () => {
+      expect(isDayNotRecorded(day(unknown("breakfast"), marked("lunch")))).toBe(true);
+    });
+
+    it("every slot not ordered is not 'not recorded'", () => {
+      expect(isDayNotRecorded(day(marked("breakfast"), marked("lunch")))).toBe(false);
+    });
+
+    it("a rated slot beside an unknown one is not", () => {
+      expect(isDayNotRecorded(day(unknown("breakfast"), slot("lunch", 5)))).toBe(false);
+    });
+
+    it("a day with no slots is not", () => {
+      expect(isDayNotRecorded(day())).toBe(false);
+    });
   });
 
   describe("isDayNotOrdered", () => {

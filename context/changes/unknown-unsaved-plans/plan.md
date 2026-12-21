@@ -281,14 +281,14 @@ The migration deletes 2 production ratings irreversibly (decided) and re-picks t
 
 #### Automated
 
-- [ ] 2.1 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 2.1 Type check and unit tests pass: `npx astro check` and `npm test`
 
 #### Manual
 
-- [ ] 2.2 With `npm run dev` and a never-saved current week, "This week" shows each meal dimmed with "Suggested, not recorded", no faces, days collapsed as "Not recorded", and "Not saved: suggested picks"
-- [ ] 2.3 On the same week, "Day not ordered" and "<Meal> not ordered" work, and "Undo" brings back "Suggested, not recorded"
-- [ ] 2.4 A saved current week still shows faces and "All rated" as before; `/history/<id>` of a never-saved week shows dimmed picks, every day open
-- [ ] 2.5 Phone width: the badge fits next to the meal name
+- [x] 2.2 With `npm run dev` and a never-saved current week, "This week" shows each meal dimmed with "Suggested, not recorded", no faces, days collapsed as "Not recorded", and "Not saved: suggested picks"
+- [x] 2.3 On the same week, "Day not ordered" and "<Meal> not ordered" work, and "Undo" brings back "Suggested, not recorded"
+- [x] 2.4 A saved current week still shows faces and "All rated" as before; `/history/<id>` of a never-saved week shows dimmed picks, every day open
+- [x] 2.5 Phone width: the badge fits next to the meal name
 
 ### Phase 3: Smoke and e2e
 

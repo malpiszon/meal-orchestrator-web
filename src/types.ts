@@ -106,6 +106,11 @@ export interface PlanSlot<T = PlanMealOption> {
   starredIds: string[];
   /** Whether the user marked the slot not ordered: it counts as no meal, and its chosen option is kept for undo. */
   notOrdered: boolean;
+  /**
+   * Whether what the user had is unknown (`isPlanUnknown`, never set on a marked slot): the chosen option is only
+   * the suggested pick, shown dimmed and not rateable.
+   */
+  unknown: boolean;
 }
 
 export interface PlanDay<T = PlanMealOption> {

@@ -10,6 +10,7 @@ import {
   formatSavedAt,
   formatWeekRange,
   groupPlanOptions,
+  isPlanUnknown,
   mealTypeLabel,
   openPlanTab,
   todayInWarsaw,
@@ -275,6 +276,24 @@ describe("groupPlanOptions", () => {
       expect(days[1].slots[0].chosen).toBe(rows[2]);
     });
 
+    it("flags every unmarked slot unknown on an unknown plan, never a marked one", () => {
+      const days = groupPlanOptions(rows, undefined, [{ meal_date: "2026-10-05", meal_type: "lunch" }], true);
+
+      expect(days.flatMap((day) => day.slots.map((slot) => [slot.notOrdered, slot.unknown]))).toEqual([
+        [false, true],
+        [true, false],
+        [false, true],
+      ]);
+    });
+
+    it("flags no slot unknown without the flag", () => {
+      expect(groupPlanOptions(rows).flatMap((day) => day.slots.map((slot) => slot.unknown))).toEqual([
+        false,
+        false,
+        false,
+      ]);
+    });
+
     it("marks no slot without marks", () => {
       expect(groupPlanOptions(rows).flatMap((day) => day.slots.map((slot) => slot.notOrdered))).toEqual([
         false,
@@ -399,6 +418,22 @@ describe("formatPlanSavedStatus", () => {
 
   it("names the suggested picks for a plan never saved", () => {
     expect(formatPlanSavedStatus(null)).toBe("Not saved: suggested picks");
+  });
+});
+
+describe("isPlanUnknown", () => {
+  const today = "2026-10-12";
+
+  it("a saved started week is known", () => {
+    expect(isPlanUnknown({ saved_at: "2026-10-09T16:42:00Z", week_start: "2026-10-05" }, today)).toBe(false);
+  });
+
+  it("a never-saved week starting today is unknown", () => {
+    expect(isPlanUnknown({ saved_at: null, week_start: today }, today)).toBe(true);
+  });
+
+  it("a never-saved week starting tomorrow is not yet unknown", () => {
+    expect(isPlanUnknown({ saved_at: null, week_start: "2026-10-13" }, today)).toBe(false);
   });
 });
 
