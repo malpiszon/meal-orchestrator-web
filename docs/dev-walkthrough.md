@@ -42,7 +42,14 @@ The rules behind each step are in [Pages and API](api.md).
 
 7. Deliver a past week to see the history: run step 1 again with `--arg start` set to the Monday 7 days before this week's Monday, and send `/tmp/mo-delivery.json` with the same `curl` (a first delivery of a started week is stored). Open `/history` (the "History" link on the dashboard): it lists that week as "Not saved". Open it: it shows the week's meals and "Not saved: suggested picks". The dashboard's tabs don't change, and the week gives no recency notes, as it was never saved.
 
-8. Rate a meal: in "This week" (from step 4), tap a face under a meal of today or an earlier day, for example 😋. Reload `/dashboard`: the face is still pressed, and in "Next week" every option with the same meal shows "Last rated 😋 Chef's kiss" (although "This week" was never saved) and, as 😋 is 5/5, is listed first in its slot, with the star. The plan was saved in step 5, so its selection doesn't change; on a plan that isn't saved, the option would also be selected. Tap the pressed face again to clear the rating; after a reload the note is gone. Meals of later days and options that aren't chosen have no faces.
+8. Rate a meal: open "This week" (from step 4). It was never saved and has started, so it is unknown: it shows "Not saved: suggested picks", every day is one closed "Not recorded" line, and opened, each meal is its suggested pick, dimmed, with "Suggested, not recorded" and no faces. Locally, save it as if you had kept its picks before Monday, in Studio's SQL editor:
+
+   ```sql
+   update weekly_plans set saved_at = now()
+   where week_start = '<this Monday>' and user_id = (select id from auth.users where email = 'you@example.com');
+   ```
+
+   Reload `/dashboard`: "This week" shows faces under the meals of today and earlier days, and "Next week" gets recency notes from it. Tap a face, for example 😋. Reload: the face is still pressed, and in "Next week" every option with the same meal shows "Last rated 😋 Chef's kiss" and, as 😋 is 5/5, is listed first in its slot, with the star. The plan was saved in step 5, so its selection doesn't change; on a plan that isn't saved, the option would also be selected. Tap the pressed face again to clear the rating; after a reload the note is gone. Meals of later days and options that aren't chosen have no faces.
 
 9. Mark meals as not ordered: in "This week", rate a meal of today or an earlier day again, then open its day's "…" menu and pick "<Meal> not ordered". The page asks first, as the rating will be deleted; confirm, and after the reload (still on "This week") the meal shows only "Not ordered" and "Undo". Tap "Undo": the dish is back, with no rating. Then pick "Day not ordered" in a day's menu: the day becomes one line, "Not ordered" with "Undo", and "Undo" brings back all its meals. In "Next week" the same menu marks and undoes in place, without a reload, and the status line doesn't change.
 

@@ -313,8 +313,8 @@ The migration deletes 2 production ratings irreversibly (decided) and re-picks t
 
 #### Automated
 
-- [ ] 4.1 Prettier leaves the docs unchanged: `npx prettier --check docs context/foundation/prd.md`
+- [x] 4.1 Prettier leaves the docs unchanged: `npx prettier --check docs context/foundation/prd.md`
 
 #### Manual
 
-- [ ] 4.2 `docs/api.md` matches the behaviour seen in Phase 2's manual check
+- [x] 4.2 `docs/api.md` matches the behaviour seen in Phase 2's manual check
