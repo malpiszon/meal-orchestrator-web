@@ -1,10 +1,10 @@
 ---
 change_id: no-order-day
 title: Mark a whole day or a single meal as not ordered
-status: impl_reviewed
+status: archived
 created: 2026-12-18
-updated: 2026-12-20
-archived_at: null
+updated: 2026-12-21
+archived_at: 2026-12-21T17:24:49Z
 ---
 
 ## Notes
