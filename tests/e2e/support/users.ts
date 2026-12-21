@@ -28,7 +28,7 @@ async function failIfNotOk(response: Response, action: string): Promise<void> {
 }
 
 /** The auth user with `email` (case-insensitive), or `undefined`. `filter` matches substrings, so page and compare. */
-async function findUser(email: string): Promise<AdminUser | undefined> {
+export async function findUser(email: string): Promise<AdminUser | undefined> {
   const { url, headers } = adminConfig();
   const wanted = email.toLowerCase();
   for (let page = 1; page <= MAX_PAGES; page++) {

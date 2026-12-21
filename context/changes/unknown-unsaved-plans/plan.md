@@ -294,12 +294,12 @@ The migration deletes 2 production ratings irreversibly (decided) and re-picks t
 
 #### Automated
 
-- [ ] 3.1 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test`
 - [ ] 3.2 CI: `npm run smoke` and `npm run test:e2e` pass on the PR
 
 #### Manual
 
-- [ ] 3.3 The smoke and e2e diffs keep every previous assertion's intent (no rating check dropped, only moved after the save)
+- [x] 3.3 The smoke and e2e diffs keep every previous assertion's intent (no rating check dropped, only moved after the save)
 
 ### Phase 4: Docs
 
