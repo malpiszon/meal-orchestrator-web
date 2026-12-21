@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { announceRating } from "@/components/hooks/useRatedOptions";
 import type { RatingValue } from "@/lib/ratings";
 
 const CLOSED_MESSAGE = "Rating for this meal has closed.";
@@ -41,6 +42,8 @@ export function useMealRating(optionId: string, initialRating: number | null) {
   const [error, setError] = useState<string | null>(null);
   // State updates land on the next render; the ref blocks a second tap in the same tick.
   const inFlight = useRef(false);
+  // A save whose outcome is unknown may have stored a rating; it stays "maybe stored" until a save succeeds.
+  const maybeStored = useRef(false);
 
   async function rate(value: RatingValue): Promise<void> {
     if (inFlight.current || locked) return;
@@ -50,11 +53,23 @@ export function useMealRating(optionId: string, initialRating: number | null) {
     setRating(next);
     setPending(true);
     setError(null);
+    // While the request runs, the rating may already be stored: tell the not-ordered menu the meal counts as
+    // rated if it was or will be, so a mark asks first. The answer below announces the real state.
+    const mayBeRated = next !== null || previous !== null;
+    announceRating(optionId, mayBeRated || maybeStored.current);
     const result = await postRating(optionId, next);
     if (result.ok) {
+      maybeStored.current = false;
       setRating(result.rating);
+      announceRating(optionId, result.rating !== null);
     } else {
       setRating(previous);
+      // No or an unreadable answer (status 0), or a server error (5xx: the write may have committed before the
+      // failure), leaves unknown whether the rating was stored. Keep the menu asking until a save succeeds.
+      if ((result.status === 0 || result.status >= 500) && mayBeRated) {
+        maybeStored.current = true;
+      }
+      announceRating(optionId, previous !== null || maybeStored.current);
       if (result.status === 409) {
         setLocked(true);
         setError(CLOSED_MESSAGE);

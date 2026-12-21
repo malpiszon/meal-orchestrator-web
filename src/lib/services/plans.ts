@@ -1,12 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "@/lib/plans";
 import { withPgrst303Retry } from "@/lib/postgrest-retry";
-import type { PastPlanSummary, WeeklyPlan } from "@/types";
+import type { MealType, PastPlanSummary, WeeklyPlan } from "@/types";
 
 // raw_payload is not needed for display and is the bulk of the row. Each option embeds the user's own
 // rating (RLS on `meal_ratings`); `option_id` is its primary key, so PostgREST returns an object or `null`.
+// The plan embeds its not-ordered marks (RLS on `plan_not_ordered_slots`), a list.
 const PLAN_SELECT =
-  "id, provider, week_start, week_end, received_at, saved_at, plan_meal_options(*, meal_ratings(rating))";
+  "id, provider, week_start, week_end, received_at, saved_at, plan_meal_options(*, meal_ratings(rating)), plan_not_ordered_slots(meal_date, meal_type)";
 
 /**
  * The signed-in user's upcoming plan: the nearest `weekly_plans` row with `week_start > today`
@@ -222,4 +223,70 @@ export function choosePlanOption(supabase: SupabaseClient, optionId: string): Pr
  */
 export function confirmPlan(supabase: SupabaseClient, planId: string): Promise<{ savedAt: string }> {
   return savePlan(supabase, "confirm_plan", { p_plan_id: planId });
+}
+
+/** Why a not-ordered mark failed: the plan or slot is missing or not the user's, the day is too old, or anything else. */
+export type PlanMarkErrorKind = "not_found" | "mark_locked" | "failed";
+
+/** Thrown by `setNotOrdered`. `message` carries the Postgres code and message only. */
+export class PlanMarkError extends Error {
+  readonly kind: PlanMarkErrorKind;
+
+  constructor(kind: PlanMarkErrorKind, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "PlanMarkError";
+    this.kind = kind;
+  }
+}
+
+// The errors `set_not_ordered` raises on purpose (see 20261219120000_not_ordered_marks.sql).
+export function planMarkErrorKind(error: RpcError): PlanMarkErrorKind {
+  if (error.code === "P0002" && error.message === "not_found") return "not_found";
+  if (error.code === "55000" && error.message === "mark_locked") return "mark_locked";
+  return "failed";
+}
+
+/** What `setNotOrdered` marks or unmarks: one slot of `date` in plan `planId`, or every slot of it when `mealType` is `null`. */
+export interface NotOrderedInput {
+  planId: string;
+  date: string;
+  mealType: MealType | null;
+  notOrdered: boolean;
+}
+
+/**
+ * Mark (`notOrdered: true`) or unmark a slot of plan `planId` as not ordered, or every slot of `date` when
+ * `mealType` is `null`, through `public.set_not_ordered` (security definer; it checks the plan's owner, the
+ * slot and the cut-off, deletes the marked slots' ratings and re-picks the affected unsaved upcoming plans).
+ * Pass the user's cookie-session client. Returns the number of slots the call applied to (in both
+ * directions, the slots the plan offers there, not the marks added or removed); throws a `PlanMarkError`.
+ * Retries PGRST303 "JWT issued at future" first (see `withPgrst303Retry`): PostgREST raises it before any
+ * SQL runs, so a retry can't apply the write twice.
+ */
+export async function setNotOrdered(
+  supabase: SupabaseClient,
+  { planId, date, mealType, notOrdered }: NotOrderedInput,
+): Promise<number> {
+  const result = await withPgrst303Retry("set_not_ordered", () =>
+    supabase.rpc("set_not_ordered", {
+      p_plan_id: planId,
+      p_meal_date: date,
+      p_meal_type: mealType,
+      p_not_ordered: notOrdered,
+    }),
+  );
+
+  if (result.error) {
+    throw new PlanMarkError(
+      planMarkErrorKind(result.error),
+      `set_not_ordered failed: ${result.error.code} ${result.error.message}`,
+      { cause: result.error },
+    );
+  }
+  // The client is untyped (no generated database types): the function returns the slot count.
+  const slots: unknown = result.data;
+  if (typeof slots !== "number") {
+    throw new PlanMarkError("failed", "set_not_ordered failed: returned no slot count");
+  }
+  return slots;
 }

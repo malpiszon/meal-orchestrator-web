@@ -44,6 +44,8 @@ The rules behind each step are in [Pages and API](api.md).
 
 8. Rate a meal: in "This week" (from step 4), tap a face under a meal of today or an earlier day, for example 😋. Reload `/dashboard`: the face is still pressed, and in "Next week" every option with the same meal shows "Last rated 😋 Chef's kiss" (although "This week" was never saved) and, as 😋 is 5/5, is listed first in its slot, with the star. The plan was saved in step 5, so its selection doesn't change; on a plan that isn't saved, the option would also be selected. Tap the pressed face again to clear the rating; after a reload the note is gone. Meals of later days and options that aren't chosen have no faces.
 
+9. Mark meals as not ordered: in "This week", rate a meal of today or an earlier day again, then open its day's "…" menu and pick "<Meal> not ordered". The page asks first, as the rating will be deleted; confirm, and after the reload (still on "This week") the meal shows only "Not ordered" and "Undo". Tap "Undo": the dish is back, with no rating. Then pick "Day not ordered" in a day's menu: the day becomes one line, "Not ordered" with "Undo", and "Undo" brings back all its meals. In "Next week" the same menu marks and undoes in place, without a reload, and the status line doesn't change.
+
 ## AI toolkit (optional)
 
 The private package `@malpiszon/ai-toolkit` is an optional dependency. On `npm install` it copies its agent skills into `.claude/skills/` (gitignored) and keeps a managed block at the end of `CLAUDE.md`. `.npmrc` sends the `@malpiszon` scope to GitHub Packages and holds no token.

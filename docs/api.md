@@ -4,15 +4,15 @@ What each page shows and what each route does. Dates and cut-offs are always in 
 
 ## Pages
 
-| Page                    | Access    | Shows                                                                                                                                         |
-| ----------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                     | anyone    | Redirects to `/dashboard` when signed in, otherwise to `/auth/signin`                                                                         |
-| `/auth/signin`          | anyone    | Sign-in form under the logo, with a "Forgot or never set a password?" link; signed in, redirects to `/dashboard`; fixed error messages only   |
-| `/auth/forgot-password` | anyone    | Asks for an email and sends a link to set a new password; answers the same whether or not the account exists; fixed error messages only       |
-| `/auth/set-password`    | anyone    | Where invitation and password-reset emails link (`?token_hash=…&type=invite` or `recovery`): a password form (8+ characters); saving signs in |
-| `/dashboard`            | protected | "Next week" (the upcoming plan, editable) and "This week" (the current plan, read-only, with ratings; fully rated days collapsed) tabs        |
-| `/history`              | protected | Past weeks, newest first                                                                                                                      |
-| `/history/<id>`         | protected | One past week, read-only, with ratings                                                                                                        |
+| Page                    | Access    | Shows                                                                                                                                             |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                     | anyone    | Redirects to `/dashboard` when signed in, otherwise to `/auth/signin`                                                                             |
+| `/auth/signin`          | anyone    | Sign-in form under the logo, with a "Forgot or never set a password?" link; signed in, redirects to `/dashboard`; fixed error messages only       |
+| `/auth/forgot-password` | anyone    | Asks for an email and sends a link to set a new password; answers the same whether or not the account exists; fixed error messages only           |
+| `/auth/set-password`    | anyone    | Where invitation and password-reset emails link (`?token_hash=…&type=invite` or `recovery`): a password form (8+ characters); saving signs in     |
+| `/dashboard`            | protected | "Next week" (the upcoming plan, editable) and "This week" (the current plan, with ratings and not-ordered marks; fully rated days collapsed) tabs |
+| `/history`              | protected | Past weeks, newest first                                                                                                                          |
+| `/history/<id>`         | protected | One past week, with ratings and not-ordered marks                                                                                                 |
 
 Protected pages redirect anonymous visitors to `/auth/signin`, and to `/auth/signin?error=session_unavailable` ("We couldn't check your sign-in. Try again in a moment.") when Supabase Auth can't check the session: an outage (reported to Sentry) or a rate limit (only logged). The list is `PROTECTED_ROUTES` in `src/middleware.ts`. The JSON routes below that use a cookie session are deliberately not in it: they answer 401 themselves instead of redirecting.
 
@@ -64,8 +64,8 @@ The sample's week is in the past; the [dev walkthrough](dev-walkthrough.md) move
 ## Weeks on the dashboard and in history
 
 - **"Next week"** is the nearest week whose Monday is after today. A later delivered week is stored but shown only once the nearer one has started. Without one, the tab shows "No upcoming plan yet".
-- **"This week"** is the week whose Monday is today or up to 6 days earlier. It is read-only.
-- **Default tab:** the dashboard opens "This week" once "Next week" is saved and this week has a plan; otherwise it opens "Next week" when there is one. The choice is made when the page opens, so saving on the open page stays on "Next week", and a re-delivered saved week (it stays saved) still opens "This week".
+- **"This week"** is the week whose Monday is today or up to 6 days earlier. Its choices can't change; its meals can still be rated and marked [not ordered](#not-ordered).
+- **Default tab:** the dashboard opens "This week" once "Next week" is saved and this week has a plan; otherwise it opens "Next week" when there is one. The choice is made when the page opens, so saving on the open page stays on "Next week", and a re-delivered saved week (it stays saved) still opens "This week". The tabs keep the open one in the URL (`?tab=current` or `?tab=upcoming`), and the page opens that tab when its week has a plan, so a reload stays on it.
 - **History:** a week is past once its `week_start` is today minus 7 days or earlier. `/history` lists past weeks with "Saved" or "Not saved" ("No past plans yet" when there are none). `/history/<id>` shows "Saved <time>" or "Not saved: suggested picks", and answers 404 "Plan not found" for an id that isn't a UUID, an unknown plan, someone else's plan, and the current or an upcoming week.
 - If the plans can't be loaded (a database error), the dashboard and both history pages answer 503 with "Couldn't load your plan" or "Couldn't load your history", and the fault is reported to Sentry. Right after sign-in, PostgREST can reject the new session once with `PGRST303 JWT issued at future`; the plan services and MO deliveries (`ingest_weekly_plan`) retry that error and log `… PGRST303 JWT issued at future, retry n/2 …`.
 
@@ -95,19 +95,20 @@ When MO re-sends an upcoming week with changes:
 - The week's options are replaced.
 - A plan that was never saved follows the new delivery's suggested picks and stays "Not saved yet".
 - A saved plan keeps each chosen dish that the new delivery still offers in the same meal, and stays saved. Where the dish is gone, the suggested pick is chosen.
+- [Not-ordered marks](#not-ordered) are kept.
 - On a page opened before the re-send, a swap no longer works (the option ids are new): the tap shows "This plan was updated. Reload to see the latest version." "Keep these picks" is not caught: it still saves, with the new delivery's choices.
 
 ### Recency notes
 
-An option whose meal was chosen earlier shows a note such as "In your plan 7 days earlier (Mon 12 Oct)". Notes count only the meals chosen in saved plans: a plan counts once it is saved (swapped, or kept with "Keep these picks"), and from that moment on, including its own earlier days. Plans never saved, plans delivered too late to edit, and the upcoming plan's own earlier days until it is saved give no notes. Meals are matched by (`provider`, `provider_meal_id`), never by name.
+An option whose meal was chosen earlier shows a note such as "In your plan 7 days earlier (Mon 12 Oct)". Notes count only the meals chosen in saved plans: a plan counts once it is saved (swapped, or kept with "Keep these picks"), and from that moment on, including its own earlier days. Plans never saved, plans delivered too late to edit, the upcoming plan's own earlier days until it is saved, and meals marked [not ordered](#not-ordered) give no notes. Meals are matched by (`provider`, `provider_meal_id`), never by name.
 
 ## Ratings
 
 Under each chosen meal from today and the previous 7 days (today minus 7 days to today, both included), "This week" and `/history/<id>` show "How was it?" and five faces: 🤢 Never again, 😕 Meh, 😐 Fine, 🙂 Tasty, 😋 Chef's kiss. Tapping a face saves it at once; tapping another changes it, and tapping the pressed face again clears it.
 
-- Only the chosen meal of a slot can be rated (the suggested pick when the plan was never saved; a week first delivered after it started keeps the pick made at delivery), and no meal before its day.
+- Only the chosen meal of a slot not marked [not ordered](#not-ordered) can be rated (the suggested pick when the plan was never saved; a week first delivered after it started keeps the pick made at delivery), and no meal before its day.
 - Outside that window a stored rating is shown read-only (for example "😋 Chef's kiss"), and other meals show no faces.
-- On "This week", a day whose chosen meals all have a rating opens collapsed to one line, the day and "All rated"; tapping it opens the day with its faces, so ratings can still be changed or cleared. The day collapses the next time the page is loaded, not right after its last rating. `/history/<id>` shows every day open.
+- On "This week", a day whose meals all have a rating or are marked not ordered opens collapsed to one line, the day and "All rated" (a day with every meal marked shows "Not ordered" instead); tapping it opens the day with its faces, so ratings can still be changed or cleared. The day collapses the next time the page is loaded, not right after its last rating. `/history/<id>` shows every day open.
 - On "Next week", an option whose meal was rated on an earlier day shows "Last rated 😋 Chef's kiss". It is the rating of the latest earlier day the meal was rated on, not the latest tap, and it doesn't depend on the earlier plan being saved. The same rating orders the slot and decides its suggested pick.
 - **Late ratings:** rating a meal or clearing its rating re-picks every upcoming week of the user that isn't saved and offers that meal, so its suggested picks follow the new rating. Saved plans and weeks that have started are never re-picked. An open "Next week" tab shows the new picks only after a reload; until then "Keep these picks", or a swap of another slot, saves the re-picked choices, not the ones shown.
 
@@ -115,5 +116,24 @@ Under each chosen meal from today and the previous 7 days (today minus 7 days to
 | ------------------- | ------------------------------------------ | -------------------------------------------------------- |
 | `POST /api/ratings` | `{ optionId, rating }` (`1`-`5` or `null`) | Rates the meal, or clears its rating with `rating: null` |
 
-- **Responses:** 200 `{"rating"}` (the stored rating, or `null` after a clear); 400 `invalid_request` with the validation issues (for example a rating of 6); 401 `unauthorized`; 404 `not_found` (no such option, or someone else's); 409 `not_rateable` (not the chosen option of its slot, or its day is outside the window); 413 `payload_too_large` over 4 KiB; 500 `save_failed`; 503 `not_configured`.
-- The `rate_meal` Postgres function enforces the ownership check, the chosen option and the window; `get_plan_ratings` gives the "Next week" ratings. If the ratings can't be loaded, the dashboard shows the plan without them, logs `dashboard.ratings_load failed: …` and reports a warning to Sentry.
+- **Responses:** 200 `{"rating"}` (the stored rating, or `null` after a clear); 400 `invalid_request` with the validation issues (for example a rating of 6); 401 `unauthorized`; 404 `not_found` (no such option, or someone else's); 409 `not_rateable` (not the chosen option of its slot, its slot is marked not ordered, or its day is outside the window); 413 `payload_too_large` over 4 KiB; 500 `save_failed`; 503 `not_configured`.
+- The `rate_meal` Postgres function enforces the ownership check, the chosen option, the not-ordered mark and the window; `get_plan_ratings` gives the "Next week" ratings. If the ratings can't be loaded, the dashboard shows the plan without them, logs `dashboard.ratings_load failed: …` and reports a warning to Sentry.
+
+## Not ordered
+
+A whole day, or a single meal, of a plan can be marked as not ordered (for example a day away, or a dessert dropped from the order), and the mark undone. A marked meal counts as no meal: it asks for no rating and can't be rated, gives no [recency note](#recency-notes), and counts as settled for "All rated".
+
+- **Controls:** on "Next week", "This week" and `/history/<id>`, each day has a "…" menu with "Day not ordered" and "<Meal> not ordered" for each meal not marked yet. A marked meal shows only its meal type, "Not ordered" and "Undo": no dish, score, faces or other options. A day with every meal marked shows as one compact line, the day, "Not ordered" and "Undo". "Undo" on a meal brings back its chosen dish (on an unsaved upcoming week, its current suggested pick, as a re-pick or a re-send may have changed it); "Undo" on a day unmarks every meal of it, including meals marked one by one.
+- **Cut-off:** a meal or a day can be marked or unmarked while its date is today minus 7 days or later, the start of the [rating](#ratings) window; upcoming and future days always can. Older days show no menu and no "Undo". A page left open past the cut-off gets 409 `mark_locked` and shows "This day can no longer be changed."
+- **Ratings:** marking deletes every rating in the marked meals; undo doesn't restore it. When a rating would be deleted, the page asks first ("Mark lunch as not ordered? Its rating will be deleted." or, for a day, "Mark the day as not ordered? The ratings of its meals will be deleted."), counting ratings saved on the page since it was loaded; cancelling changes nothing. A deleted rating re-picks the user's unsaved upcoming weeks, as clearing it does (see [late ratings](#ratings)).
+- **Saving:** a mark changes neither the plan's choices nor whether it is saved: the status line keeps "Not saved yet" or "Saved <time>".
+- **After a mark:** "This week" and `/history/<id>` reload the page; the dashboard reopens the same tab (`?tab=`). "Next week" updates in place; on a saved week, its [recency notes](#recency-notes) catch up with the mark on the next swap or reload.
+- **Re-sends:** a mark belongs to the day and meal type, not to the dish, so a [re-delivery](#re-delivery) keeps it. A mark on a meal a re-send dropped stays stored and shows again when a later re-send brings that meal back. While it is gone, undoing that one meal answers 404 `not_found` (the page shows "This plan was updated. Reload to see the latest version."), and undoing the whole day removes it while the plan still offers a meal on that day.
+
+| Route                         | Body                                      | Effect                                                                                                          |
+| ----------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST /api/plans/not-ordered` | `{ planId, date, mealType?, notOrdered }` | Marks (`notOrdered: true`) or unmarks the meal `mealType` of `date`; without `mealType`, every meal of that day |
+
+- **Body:** `date` is `YYYY-MM-DD`; `mealType` is one of `breakfast`, `second_breakfast`, `lunch`, `tea`, `dinner`, `snack`; `notOrdered` is required.
+- **Responses:** 200 `{"not_ordered","slots"}`, where `not_ordered` is the requested state and `slots` the number of meals the call applied to, in both directions: for a day, the number of meals the plan offers that day, not the number of marks added or removed; 400 `invalid_request` with the validation issues; 401 `unauthorized`; 404 `not_found` (no such plan, someone else's, or the plan offers no meal on that date or of that meal type); 409 `mark_locked` (the date is before today minus 7 days); 413 `payload_too_large` over 4 KiB; 500 `save_failed` (reported to Sentry as `plan_mark.write`); 503 `not_configured`.
+- The `set_not_ordered` Postgres function enforces the ownership check, the offered meals and the cut-off, deletes the ratings and re-picks; marks are stored in `plan_not_ordered_slots`, which users can only read, and only their own.

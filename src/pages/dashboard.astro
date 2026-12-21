@@ -8,12 +8,12 @@ import WeekPlan from "@/components/plan/WeekPlan.astro";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  defaultPlanTab,
   formatDayLabel,
   formatEditableUntil,
   formatSavedAt,
   formatWeekRange,
   groupPlanOptions,
+  openPlanTab,
   todayInWarsaw,
 } from "@/lib/plans";
 import { reportHandledError } from "@/lib/report-handled-error";
@@ -68,8 +68,9 @@ if (supabase && user) {
   }
 }
 
-// Once next week is saved the choosing is done, so the page opens on "This week", where meals are rated.
-const defaultTab = defaultPlanTab(currentPlan, upcomingPlan);
+// Once next week is saved the choosing is done, so the page opens on "This week", where meals are rated; a
+// `?tab=` the tabs keep in the URL wins, so a reload (e.g. after a not-ordered mark) stays on the same week.
+const defaultTab = openPlanTab(Astro.url.searchParams.get("tab"), currentPlan, upcomingPlan);
 
 // The editor's props are serialized into the page, so only the fields it shows (no composition or nutrition).
 const upcomingDays: EditorDay[] = upcomingPlan
@@ -86,13 +87,15 @@ const upcomingDays: EditorDay[] = upcomingPlan
       })),
       // Order, star and the suggested pick agree only with the ratings; without them (load failed), MO order.
       upcomingRatings,
+      upcomingPlan.plan_not_ordered_slots,
     ).map((day) => ({
       date: day.date,
       label: formatDayLabel(day.date),
-      slots: day.slots.map(({ mealType, options, starredIds, chosen }) => ({
+      slots: day.slots.map(({ mealType, options, starredIds, chosen, notOrdered }) => ({
         mealType,
         options,
         starredIds,
+        notOrdered,
         chosenId: chosen.id,
       })),
     }))

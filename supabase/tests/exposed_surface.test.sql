@@ -10,10 +10,10 @@
 -- exposed in the hosted dashboard) must be added to every nspname list below. Realtime and Storage, the
 -- other ways in, are pinned empty at the end. Run with `npx supabase test db`.
 begin;
-select plan(12);
+select plan(13);
 
--- Relations, with their RLS flag: the three plan tables (20261001120000_weekly_plans,
--- 20261008120000_meal_ratings). graphql_public has none.
+-- Relations, with their RLS flag: the four plan tables (20261001120000_weekly_plans,
+-- 20261008120000_meal_ratings, 20261219120000_not_ordered_marks). graphql_public has none.
 select set_eq(
   $$ select format('%s.%s', n.nspname, c.relname) collate "default", c.relkind::text collate "default",
             c.relrowsecurity
@@ -26,8 +26,8 @@ select set_eq(
            where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e'
         ) $$,
   $$ values ('public.weekly_plans', 'r', true), ('public.plan_meal_options', 'r', true),
-            ('public.meal_ratings', 'r', true) $$,
-  'the exposed schemas hold only the three plan tables, each with RLS on'
+            ('public.meal_ratings', 'r', true), ('public.plan_not_ordered_slots', 'r', true) $$,
+  'the exposed schemas hold only the four plan tables, each with RLS on'
 );
 
 -- Sequences: none (the tables use uuid keys); the default privileges would grant them rwU.
@@ -41,7 +41,8 @@ select is_empty(
 );
 
 -- Policies: one SELECT policy per table, own rows only (20261001120000_weekly_plans for weekly_plans and
--- plan_meal_options, 20261008120000_meal_ratings for meal_ratings).
+-- plan_meal_options, 20261008120000_meal_ratings for meal_ratings, 20261219120000_not_ordered_marks for
+-- plan_not_ordered_slots).
 select set_eq(
   $$ select format('%s.%s', schemaname, tablename) collate "default", policyname::text collate "default",
             cmd collate "default", roles::text collate "default", permissive collate "default",
@@ -54,15 +55,17 @@ select set_eq(
        ('public.plan_meal_options', 'plan_meal_options_select_own_authenticated', 'SELECT', '{authenticated}',
         'PERMISSIVE', '(user_id = ( SELECT auth.uid() AS uid))', null::text),
        ('public.meal_ratings', 'meal_ratings_select_own_authenticated', 'SELECT', '{authenticated}',
-        'PERMISSIVE', '(user_id = ( SELECT auth.uid() AS uid))', null::text) $$,
-  'the exposed tables have only the three own-rows SELECT policies'
+        'PERMISSIVE', '(user_id = ( SELECT auth.uid() AS uid))', null::text),
+       ('public.plan_not_ordered_slots', 'plan_not_ordered_slots_select_own_authenticated', 'SELECT',
+        '{authenticated}', 'PERMISSIVE', '(user_id = ( SELECT auth.uid() AS uid))', null::text) $$,
+  'the exposed tables have only the four own-rows SELECT policies'
 );
 
 -- Table grants: SELECT, REFERENCES, TRIGGER and MAINTAIN are left after the write revokes in
--- 20261001120000_weekly_plans and 20261008120000_meal_ratings. Neither role can create objects (below), so
--- REFERENCES and TRIGGER can't be used, and MAINTAIN (VACUUM, ANALYZE, REINDEX, LOCK) is plain SQL that
--- PostgREST never issues. has_table_privilege also sees grants to PUBLIC and to a role the API roles are
--- members of, and MAINTAIN, none of which role_table_grants lists.
+-- 20261001120000_weekly_plans, 20261008120000_meal_ratings and 20261219120000_not_ordered_marks. Neither
+-- role can create objects (below), so REFERENCES and TRIGGER can't be used, and MAINTAIN (VACUUM, ANALYZE,
+-- REINDEX, LOCK) is plain SQL that PostgREST never issues. has_table_privilege also sees grants to PUBLIC
+-- and to a role the API roles are members of, and MAINTAIN, none of which role_table_grants lists.
 select set_eq(
   $$ select format('%s.%s', n.nspname, c.relname) collate "default", r.rolname::text collate "default", pr.p
        from pg_class c
@@ -78,7 +81,8 @@ select set_eq(
            where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e'
         ) $$,
   $$ select t, r, p
-       from unnest(array['public.weekly_plans', 'public.plan_meal_options', 'public.meal_ratings']) t,
+       from unnest(array['public.weekly_plans', 'public.plan_meal_options', 'public.meal_ratings',
+                         'public.plan_not_ordered_slots']) t,
             unnest(array['anon', 'authenticated']) r,
             unnest(array['SELECT', 'REFERENCES', 'TRIGGER', 'MAINTAIN']) p $$,
   'anon and authenticated hold only SELECT, REFERENCES, TRIGGER and MAINTAIN on the exposed tables'
@@ -96,8 +100,9 @@ select is_empty(
 );
 
 -- Callable functions, as (function, role, security definer). The definer rows skip RLS: each one checks
--- p.user_id = auth.uid() before writing (final bodies in 20261010120000_warsaw_today_helper), and a new
--- definer row needs a matching case in second_user_isolation.test.sql.
+-- p.user_id = auth.uid() before writing (final bodies in 20261010120000_warsaw_today_helper and
+-- 20261219120000_not_ordered_marks), and a new definer row needs a matching case in
+-- second_user_isolation.test.sql.
 select set_eq(
   $$ select format('%s.%s(%s)', n.nspname, p.proname, oidvectortypes(p.proargtypes)) collate "default",
             r.rolname::text collate "default", p.prosecdef
@@ -128,7 +133,9 @@ select set_eq(
        ('public.choose_plan_option(uuid)', 'authenticated', true),
        ('public.confirm_plan(uuid)', 'authenticated', true),
        -- 20261008120000_meal_ratings: definer, checks auth.uid().
-       ('public.rate_meal(uuid, smallint)', 'authenticated', true) $$,
+       ('public.rate_meal(uuid, smallint)', 'authenticated', true),
+       -- 20261219120000_not_ordered_marks: definer, checks auth.uid().
+       ('public.set_not_ordered(uuid, date, text, boolean)', 'authenticated', true) $$,
   'anon and authenticated can execute only the reviewed functions, with the reviewed definer flags'
 );
 
@@ -137,6 +144,17 @@ select set_eq(
 select schema_privs_are('private', 'anon', array[]::text[], 'anon has no usage on schema private');
 select schema_privs_are('private', 'authenticated', array[]::text[],
   'authenticated has no usage on schema private');
+-- No private function is executable by the API roles (PUBLIC gets EXECUTE on a new function by default):
+-- the date helpers and private.repick_unsaved_upcoming (20261219120000_not_ordered_marks) are called only
+-- by the definer functions.
+select is_empty(
+  $$ select p.oid::regprocedure::text, r.rolname
+       from pg_proc p
+       cross join (values ('anon'::name), ('authenticated'::name)) r (rolname)
+      where p.pronamespace = 'private'::regnamespace
+        and has_function_privilege(r.rolname, p.oid, 'execute') $$,
+  'anon and authenticated can execute no function in schema private'
+);
 select is_empty(
   $$ select n.nspname, r.rolname
        from pg_namespace n

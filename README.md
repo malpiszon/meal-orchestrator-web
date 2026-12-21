@@ -87,11 +87,11 @@ A pre-commit hook (husky + lint-staged) runs `prettier --write` and then `vitest
 
 ## Documentation
 
-- [Pages and API](docs/api.md): what each page shows and each route does, and the rules behind them (cut-off, re-delivery, recency notes, ratings, email links).
+- [Pages and API](docs/api.md): what each page shows and each route does, and the rules behind them (cut-off, re-delivery, recency notes, ratings, not-ordered marks, email links).
 - [MO delivery contract](docs/mo-delivery-contract.md): the payload, responses and retry policy, for the MO side.
 - [Deployment](docs/deployment.md): secrets, the order of migrations and deploys, Supabase dashboard settings, keep-alive, error monitoring, known risks.
 - [Testing](docs/testing.md): unit, database and smoke tests, and CI.
-- [Dev walkthrough](docs/dev-walkthrough.md): local steps from a first delivery to swaps, history and ratings.
+- [Dev walkthrough](docs/dev-walkthrough.md): local steps from a first delivery to swaps, history, ratings and not-ordered marks.
 
 ## Deployment
 

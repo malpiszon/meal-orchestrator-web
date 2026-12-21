@@ -66,6 +66,15 @@ export interface WeeklyPlan {
   /** When the user last saved the plan (a choice or a confirm); `null` when never saved. */
   saved_at: string | null;
   plan_meal_options: PlanMealOption[];
+  /** The slots the user marked not ordered (`plan_not_ordered_slots`, RLS-bound), in no order. */
+  plan_not_ordered_slots: NotOrderedSlot[];
+}
+
+/** A slot marked not ordered: a meal the user didn't order, so it counts as no meal. */
+export interface NotOrderedSlot {
+  meal_date: string;
+  /** Stored as text, as `plan_meal_options.meal_type`. */
+  meal_type: string;
 }
 
 /** A dashboard tab: "This week" (`current`) or "Next week" (`upcoming`). */
@@ -95,6 +104,8 @@ export interface PlanSlot<T = PlanMealOption> {
   options: T[];
   /** Ids of the starred options: the first one and every option tied with it on adjusted and MO score. */
   starredIds: string[];
+  /** Whether the user marked the slot not ordered: it counts as no meal, and its chosen option is kept for undo. */
+  notOrdered: boolean;
 }
 
 export interface PlanDay<T = PlanMealOption> {
