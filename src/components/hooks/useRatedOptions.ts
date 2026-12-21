@@ -11,9 +11,9 @@ const announced = new Map<string, boolean>();
 // made between an island's first render and its subscription.
 let version = 0;
 
-/** Announces a saved rating (or its clear) of `optionId` to every island on the page. */
-export function announceRating(optionId: string, rating: number | null): void {
-  announced.set(optionId, rating !== null);
+/** Announces to every island on the page whether `optionId` counts as rated (or may be, while unknown). */
+export function announceRating(optionId: string, isRated: boolean): void {
+  announced.set(optionId, isRated);
   version += 1;
   window.dispatchEvent(new Event(RATED_EVENT));
 }
