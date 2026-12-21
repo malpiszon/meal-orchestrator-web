@@ -1,10 +1,10 @@
 ---
 change_id: faster-local-checks
 title: Cut local check time - lighter end-of-turn and pre-commit hooks, fewer local phase checks
-status: implementing
+status: archived
 created: 2026-12-21
 updated: 2026-12-21
-archived_at: null
+archived_at: 2026-12-21T17:22:05Z
 ---
 
 ## Notes
