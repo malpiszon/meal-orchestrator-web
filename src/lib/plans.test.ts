@@ -432,6 +432,10 @@ describe("isPlanUnknown", () => {
     expect(isPlanUnknown({ saved_at: null, week_start: today }, today)).toBe(true);
   });
 
+  it("a never-saved week that started days ago (a late delivery) is unknown", () => {
+    expect(isPlanUnknown({ saved_at: null, week_start: "2026-10-05" }, today)).toBe(true);
+  });
+
   it("a never-saved week starting tomorrow is not yet unknown", () => {
     expect(isPlanUnknown({ saved_at: null, week_start: "2026-10-13" }, today)).toBe(false);
   });

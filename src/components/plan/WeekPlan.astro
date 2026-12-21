@@ -37,9 +37,12 @@ const dayUnmarkedMeals = (day: PlanDay) =>
   day.slots.filter((slot) => !slot.notOrdered).map((slot) => ({ mealType: slot.mealType, optionId: slot.chosen.id }));
 /** The day's chosen options, which "Day not ordered" covers. */
 const dayOptionIds = (day: PlanDay) => day.slots.map((slot) => slot.chosen.id);
-/** Those of them rated: marking the day or the meal deletes the rating (marked meals never have one). */
+/**
+ * Those of them rated: marking the day or the meal deletes the rating (marked meals never have one). Unknown
+ * meals are left out: their page shows no rating, so the confirmation shouldn't ask about one.
+ */
 const dayRatedOptionIds = (day: PlanDay) =>
-  day.slots.filter((slot) => slot.chosen.meal_ratings != null).map((slot) => slot.chosen.id);
+  day.slots.filter((slot) => !slot.unknown && slot.chosen.meal_ratings != null).map((slot) => slot.chosen.id);
 ---
 
 <section aria-labelledby={headingId} class="flex flex-col gap-4">
