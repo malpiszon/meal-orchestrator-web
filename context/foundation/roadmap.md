@@ -3,7 +3,7 @@ project: mo-web
 version: 1
 status: draft
 created: 2026-10-10
-updated: 2026-12-20
+updated: 2026-12-21
 prd_version: 1
 main_goal: quality
 top_blocker: time
@@ -39,11 +39,11 @@ Meal Orchestrator (MO) emails a weekly meal recommendation; mo-web receives that
 
 ## At a glance
 
-| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status      |
-| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | ----------- |
-| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | in-progress |
-| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | proposed    |
-| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | proposed    |
+| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status   |
+| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | -------- |
+| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | done     |
+| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | proposed |
+| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | proposed |
 
 ## Baseline
 
@@ -74,7 +74,7 @@ None: every layer M-3 touches is present. The new slot states are introduced by 
 - **Unknowns:**
   - PRD Open Question 4: until when can a day or a meal be marked or unmarked, the day itself or later as a correction (e.g. within the rating window)? — Owner: this item's `/10x-plan`. Block: no.
 - **Risk:** first change to the slot model since M-1 and the first edit allowed after a plan's first day; it goes first because S-02 and S-03 reuse its "no meal" treatment in ratings, recency and "All rated", and pgTAP must pin the cut-off before anything builds on it.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-02: Never-saved started plans show unknown meals
 
@@ -146,3 +146,5 @@ None roadmap-wide. PRD Open Questions 4 and 5 are per-slice unknowns of S-01 and
 ## Done
 
 (`/10x-archive` appends M-3 entries here. Earlier milestones' entries are in this file's git history and in `context/archive/`.)
+
+- **S-01: user can mark a whole day, or a single meal, of a plan as not ordered and undo the mark, also after the plan's first day until a per-day cut-off; a meal marked not ordered asks for no rating, gives no recency note on later plans, and doesn't keep its day from collapsing to "All rated".** — Archived 2026-12-21 → `context/archive/2026-12-18-no-order-day/`. Lesson: —.
