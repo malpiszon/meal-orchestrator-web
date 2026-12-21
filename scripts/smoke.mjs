@@ -363,6 +363,12 @@ if (!KEEPALIVE_EXPECT_FAILURE) {
     );
     process.exit(1);
   }
+  // The steps create accounts, reset passwords and save plans with the service-role key: never against a hosted project.
+  const supabaseHost = new URL(SUPABASE_URL).hostname;
+  if (!["127.0.0.1", "localhost"].includes(supabaseHost)) {
+    console.error(`The smoke test runs only against local Supabase; SUPABASE_URL points at ${supabaseHost}.`);
+    process.exit(1);
+  }
   if (!SUPABASE_KEY) console.log("SKIP  anon grant check (set SUPABASE_KEY)\n");
   if (!MAILPIT_URL) console.log("SKIP  real reset email (set MAILPIT_URL)\n");
   if (!SUPABASE_KEY) console.log("SKIP  delivery round trip (set SUPABASE_KEY)\n");
