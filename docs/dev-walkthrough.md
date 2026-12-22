@@ -51,6 +51,8 @@ The rules behind each step are in [Pages and API](api.md).
 
    Reload `/dashboard`: "This week" shows faces under the meals of today and earlier days, and "Next week" gets recency notes from it. Tap a face, for example 😋. Reload: the face is still pressed, and in "Next week" every option with the same meal shows "Last rated 😋 Chef's kiss" and, as 😋 is 5/5, is listed first in its slot, with the star. The plan was saved in step 5, so its selection doesn't change; on a plan that isn't saved, the option would also be selected. Tap the pressed face again to clear the rating; after a reload the note is gone. Meals of later days and options that aren't chosen have no faces.
 
+   Then tap "Didn't eat", the last button after the faces: "How was it?" changes to "Didn't eat", and after a reload "Next week" no longer counts that day in the meal's recency note. Mark every meal of a day this way and reload: the day is one closed "Not eaten" line. Open it and tap a face on one meal; after a reload the line reads "All rated".
+
 9. Mark meals as not ordered: in "This week", rate a meal of today or an earlier day again, then open its day's "…" menu and pick "<Meal> not ordered". The page asks first, as the rating will be deleted; confirm, and after the reload (still on "This week") the meal shows only "Not ordered" and "Undo". Tap "Undo": the dish is back, with no rating. Then pick "Day not ordered" in a day's menu: the day becomes one line, "Not ordered" with "Undo", and "Undo" brings back all its meals. In "Next week" the same menu marks and undoes in place, without a reload, and the status line doesn't change.
 
 ## AI toolkit (optional)

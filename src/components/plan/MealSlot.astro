@@ -5,7 +5,7 @@ import RatingNote from "@/components/plan/RatingNote.astro";
 import RecencyNote from "@/components/plan/RecencyNote.astro";
 import { Badge } from "@/components/ui/badge";
 import { formatDayLabel, formatRecency, mealTypeLabel } from "@/lib/plans";
-import { isMarkable, isRateable, ratingFace } from "@/lib/ratings";
+import { isMarkable, isRateable, NOT_EATEN, NOT_EATEN_LABEL, ratingFace, storedRating } from "@/lib/ratings";
 import type { PlanMealOption, PlanSlot } from "@/types";
 
 interface Props {
@@ -30,14 +30,15 @@ function recencyNote(option: PlanMealOption): string | null {
   return lastPlannedOn ? formatRecency(option.meal_date, lastPlannedOn) : null;
 }
 const chosenNote = recencyNote(chosen);
-const chosenRating = chosen.meal_ratings?.rating ?? null;
-// An unknown meal (`meal.unknown`) is only the suggested pick: no faces and no stored rating.
+const chosenRating = storedRating(chosen);
+// An unknown meal (`meal.unknown`) is only the suggested pick: no faces and no stored rating or mark.
 const rateable = !meal.unknown && isRateable(chosen.meal_date, today);
 const markable = isMarkable(chosen.meal_date, today);
 // Screen readers hear which meal "Undo" restores, e.g. "Undo: Lunch, Monday 5 October".
 const srContext = `${mealTypeLabel(meal.mealType)}, ${formatDayLabel(chosen.meal_date)}`;
-// Outside the window, a stored rating is shown read-only.
-const storedFace = !meal.unknown && !rateable && chosenRating !== null ? ratingFace(chosenRating) : undefined;
+// Outside the window, a stored rating or "Didn't eat" mark is shown read-only.
+const readOnlyRating = !meal.unknown && !rateable ? chosenRating : null;
+const storedFace = readOnlyRating !== null && readOnlyRating !== NOT_EATEN ? ratingFace(readOnlyRating) : undefined;
 ---
 
 {/*
@@ -94,6 +95,7 @@ const storedFace = !meal.unknown && !rateable && chosenRating !== null ? ratingF
     )}
     {rateable && <MealRating client:visible optionId={chosen.id} mealName={chosen.name} initialRating={chosenRating} />}
     {storedFace && <RatingNote face={storedFace} />}
+    {readOnlyRating === NOT_EATEN && <p class="text-sm text-muted-foreground">{NOT_EATEN_LABEL}</p>}
     {others.length > 0 && (
       <details class="text-sm">
         <summary class="cursor-pointer text-muted-foreground">Other options ({others.length})</summary>

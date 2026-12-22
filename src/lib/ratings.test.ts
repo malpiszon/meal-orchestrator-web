@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   isDayFullyRated,
+  isDayNotEaten,
   isDayNotOrdered,
   isDayNotRecorded,
   isMarkable,
   isRateable,
+  NOT_EATEN,
   RATING_FACES,
   ratingFace,
+  storedRating,
+  type StoredRating,
 } from "@/lib/ratings";
 import type { MealType, PlanDay, PlanMealOption, PlanSlot } from "@/types";
 
@@ -32,6 +36,14 @@ describe("ratingFace", () => {
   it("returns undefined off the scale", () => {
     expect(ratingFace(0)).toBeUndefined();
     expect(ratingFace(6)).toBeUndefined();
+  });
+});
+
+describe("storedRating", () => {
+  it("reads a rating, the mark, and no row", () => {
+    expect(storedRating({ meal_ratings: { rating: 1, not_eaten: false } })).toBe(1);
+    expect(storedRating({ meal_ratings: { rating: null, not_eaten: true } })).toBe(NOT_EATEN);
+    expect(storedRating({ meal_ratings: null })).toBeNull();
   });
 });
 
@@ -65,7 +77,7 @@ describe("isRateable", () => {
 describe("isDayFullyRated", () => {
   const date = "2026-10-12";
 
-  function option(id: string, rating: number | null, is_chosen = false): PlanMealOption {
+  function option(id: string, rating: StoredRating | null, is_chosen = false): PlanMealOption {
     return {
       id,
       meal_date: date,
@@ -79,12 +91,13 @@ describe("isDayFullyRated", () => {
       justifications: [],
       is_recommended: false,
       is_chosen,
-      meal_ratings: rating === null ? null : { rating },
+      meal_ratings:
+        rating === null ? null : { rating: rating === NOT_EATEN ? null : rating, not_eaten: rating === NOT_EATEN },
     };
   }
 
-  /** A slot whose chosen option has `rating`, plus an option that isn't chosen with `otherRating`. */
-  function slot(mealType: MealType, rating: number | null, otherRating: number | null = null): PlanSlot {
+  /** A slot whose chosen option has `rating` (or the mark), plus an option that isn't chosen with `otherRating`. */
+  function slot(mealType: MealType, rating: StoredRating | null, otherRating: StoredRating | null = null): PlanSlot {
     const chosen = option(`${mealType}/chosen`, rating, true);
     const other = option(`${mealType}/other`, otherRating);
     return {
@@ -146,6 +159,36 @@ describe("isDayFullyRated", () => {
 
   it("unknown and not-ordered slots together are settled", () => {
     expect(isDayFullyRated(day(unknown("breakfast"), marked("lunch")))).toBe(true);
+  });
+
+  describe("isDayNotEaten, and whether the day is settled", () => {
+    it.each<[string, PlanDay, { notEaten: boolean; settled: boolean }]>([
+      [
+        "every meal not eaten",
+        day(slot("breakfast", NOT_EATEN), slot("lunch", NOT_EATEN)),
+        { notEaten: true, settled: true },
+      ],
+      [
+        "not eaten and not ordered",
+        day(slot("breakfast", NOT_EATEN), marked("lunch")),
+        { notEaten: true, settled: true },
+      ],
+      ["not eaten and rated", day(slot("breakfast", NOT_EATEN), slot("lunch", 4)), { notEaten: false, settled: true }],
+      [
+        "not eaten and unrated",
+        day(slot("breakfast", NOT_EATEN), slot("lunch", null)),
+        { notEaten: false, settled: false },
+      ],
+      [
+        "a mark on an option that isn't chosen",
+        day(slot("breakfast", null, NOT_EATEN)),
+        { notEaten: false, settled: false },
+      ],
+      ["every slot not ordered", day(marked("breakfast"), marked("lunch")), { notEaten: false, settled: true }],
+      ["no slots", day(), { notEaten: false, settled: false }],
+    ])("%s", (_name, planDay, expected) => {
+      expect({ notEaten: isDayNotEaten(planDay), settled: isDayFullyRated(planDay) }).toEqual(expected);
+    });
   });
 
   describe("isDayNotRecorded", () => {
