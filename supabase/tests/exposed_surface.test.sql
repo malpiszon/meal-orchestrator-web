@@ -100,8 +100,9 @@ select is_empty(
 );
 
 -- Callable functions, as (function, role, security definer). The definer rows skip RLS: each one checks
--- p.user_id = auth.uid() before writing (final bodies in 20261010120000_warsaw_today_helper and
--- 20261219120000_not_ordered_marks), and a new definer row needs a matching case in
+-- p.user_id = auth.uid() before writing (final bodies in 20261010120000_warsaw_today_helper,
+-- 20261219120000_not_ordered_marks and 20261222120000_not_eaten_mark, where rate_meal and mark_not_eaten
+-- check it in private.lock_rateable_meal), and a new definer row needs a matching case in
 -- second_user_isolation.test.sql.
 select set_eq(
   $$ select format('%s.%s(%s)', n.nspname, p.proname, oidvectortypes(p.proargtypes)) collate "default",
@@ -135,7 +136,9 @@ select set_eq(
        -- 20261008120000_meal_ratings: definer, checks auth.uid().
        ('public.rate_meal(uuid, smallint)', 'authenticated', true),
        -- 20261219120000_not_ordered_marks: definer, checks auth.uid().
-       ('public.set_not_ordered(uuid, date, text, boolean)', 'authenticated', true) $$,
+       ('public.set_not_ordered(uuid, date, text, boolean)', 'authenticated', true),
+       -- 20261222120000_not_eaten_mark: definer, checks auth.uid() in private.lock_rateable_meal.
+       ('public.mark_not_eaten(uuid)', 'authenticated', true) $$,
   'anon and authenticated can execute only the reviewed functions, with the reviewed definer flags'
 );
 
@@ -145,8 +148,8 @@ select schema_privs_are('private', 'anon', array[]::text[], 'anon has no usage o
 select schema_privs_are('private', 'authenticated', array[]::text[],
   'authenticated has no usage on schema private');
 -- No private function is executable by the API roles (PUBLIC gets EXECUTE on a new function by default):
--- the date helpers and private.repick_unsaved_upcoming (20261219120000_not_ordered_marks) are called only
--- by the definer functions.
+-- the date helpers, private.repick_unsaved_upcoming (20261219120000_not_ordered_marks) and
+-- private.lock_rateable_meal (20261222120000_not_eaten_mark) are called only by the definer functions.
 select is_empty(
   $$ select p.oid::regprocedure::text, r.rolname
        from pg_proc p
