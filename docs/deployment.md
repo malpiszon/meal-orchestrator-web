@@ -108,7 +108,7 @@ Errors go to the Sentry project `mo-web`, from the production deploy only: the D
 
 **Set by hand in Sentry** (Project Settings → Security & Privacy): **Prevent Storing of IP Addresses** on, and server-side data scrubbing on. Before the first deploy, also add the GitHub secret and variables above.
 
-**Alerts** are rules in the Sentry organization `malpiszon`, not in this repo. "Notify via Discord" covers the `mo` and `mo-web` projects and posts to a Discord channel when an issue is first seen, reappears, regresses or is resolved. "Send a notification for high priority issues" emails the issue owners. MO's own run is watched by the cron monitor `mo-weekly-run` (project `mo`, Tuesdays), which alerts when a run is missed.
+**Alerts** are rules in the Sentry organization `malpiszon`, not in this repo. "Notify via Discord" covers the `mo` and `mo-web` projects and posts to a Discord channel when an issue is first seen, reappears, regresses or is resolved. "Send a notification for high priority issues" emails the issue owners. MO's own run is not monitored in Sentry: the free plan's one cron monitor is `supabase-keepalive`.
 
 **Free plan:** 5,000 errors a month and one cron monitor. The Worker bundle must stay under Cloudflare's 64 MiB uncompressed limit; the `ci` job's dry-run checks it.
 
