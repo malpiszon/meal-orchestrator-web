@@ -4,7 +4,7 @@ import DayNotOrderedMenu from "@/components/plan/DayNotOrderedMenu";
 import NotOrderedUndo from "@/components/plan/NotOrderedUndo";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDayLabel, formatWeekRange, groupPlanOptions, isPlanUnknown } from "@/lib/plans";
-import { isDayFullyRated, isDayNotOrdered, isDayNotRecorded, isMarkable } from "@/lib/ratings";
+import { isDayFullyRated, isDayNotEaten, isDayNotOrdered, isDayNotRecorded, isMarkable } from "@/lib/ratings";
 import type { PlanDay, WeeklyPlan } from "@/types";
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
   recency?: Map<string, string>;
   /** Today in Europe/Warsaw (`todayInWarsaw`): which chosen meals can be rated, and which days marked not ordered. */
   today: string;
-  /** Collapse days whose slots are all rated, unknown or marked not ordered; "This week" only. */
+  /** Collapse days whose slots are all rated, not eaten, unknown or marked not ordered; "This week" only. */
   collapseRatedDays?: boolean;
 }
 
@@ -58,7 +58,8 @@ const dayRatedOptionIds = (day: PlanDay) =>
   {/*
     With `collapseRatedDays`, a fully rated day is a closed native disclosure: one line until opened, no client
     JavaScript. The card's padding and gap move to the summary and the content, so a closed card has no empty
-    space below the line. A settled day of unknown meals (and marks) reads "Not recorded" instead of "All rated".
+    space below the line. A settled day of unknown meals (and marks) reads "Not recorded" instead of "All rated",
+    and one of not-eaten meals (and marks) "Not eaten".
   */}
   {/*
     A day with every meal marked not ordered is one compact line, on every view, with "Undo" while markable.
@@ -103,6 +104,8 @@ const dayRatedOptionIds = (day: PlanDay) =>
             <h3 class="leading-none font-semibold">{formatDayLabel(day.date)}</h3>
             {isDayNotRecorded(day) ? (
               <span class="ml-auto text-sm text-muted-foreground">Not recorded</span>
+            ) : isDayNotEaten(day) ? (
+              <span class="ml-auto text-sm text-muted-foreground">Not eaten</span>
             ) : (
               <span class="ml-auto flex items-center gap-1 text-sm text-muted-foreground">
                 {/* lucide "circle-check" icon, inlined: a lucide-react component would cost a React SSR pass. */}

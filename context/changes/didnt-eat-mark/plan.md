@@ -323,26 +323,26 @@ No data changes: existing rows get `not_eaten = false` and satisfy the new const
 
 #### Automated
 
-- [x] 2.1 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 2.1 Type check and unit tests pass: `npx astro check` and `npm test` — 3a7bf88
 - [ ] 2.2 CI: `npm run smoke` passes on the PR
 
 #### Manual
 
-- [x] 2.3 With `npm run dev`, a signed-in `POST /api/ratings` with `"not_eaten"` on a meal of a saved current week answers 200, and a reload keeps its day settled
+- [x] 2.3 With `npm run dev`, a signed-in `POST /api/ratings` with `"not_eaten"` on a meal of a saved current week answers 200, and a reload keeps its day settled — 3a7bf88
 
 ### Phase 3: UI
 
 #### Automated
 
-- [ ] 3.1 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test`
 - [ ] 3.2 CI: `npm run test:e2e` passes on the PR
 
 #### Manual
 
-- [ ] 3.3 The icon and divider look right and read as "didn't eat", not as a rating, in light and dark mode
-- [ ] 3.4 At 360 px and 390 px wide, the six buttons stay on one line and nothing overflows
-- [ ] 3.5 Setting, changing and clearing the mark works by touch and by keyboard, and a face replaces it
-- [ ] 3.6 "This week" shows "Not eaten" and "All rated" as specified; a marked meal older than 7 days in `/history/<id>` shows a read-only "Didn't eat"
+- [x] 3.3 The icon and divider look right and read as "didn't eat", not as a rating, in light and dark mode
+- [x] 3.4 At 360 px and 390 px wide, the six buttons stay on one line and nothing overflows
+- [x] 3.5 Setting, changing and clearing the mark works by touch and by keyboard, and a face replaces it
+- [x] 3.6 "This week" shows "Not eaten" and "All rated" as specified; a marked meal older than 7 days in `/history/<id>` shows a read-only "Didn't eat"
 
 ### Phase 4: Docs
 

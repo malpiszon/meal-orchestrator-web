@@ -1284,6 +1284,12 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         { status: 400, body: ["error: invalid_request", (body) => jsonField(body, "error") === "invalid_request"] },
       ],
       [
+        // So the mark below has a rating to replace.
+        "the cleared meal is rated before it is marked not eaten",
+        () => (ratedOptionId ? rate(ratedOptionId, RATING) : stepFailure("no rated option id")),
+        { status: 200, body: [`rating: ${RATING}`, (body) => jsonField(body, "rating") === RATING] },
+      ],
+      [
         "marking the meal as not eaten is saved",
         () => (ratedOptionId ? rate(ratedOptionId, NOT_EATEN) : stepFailure("no rated option id")),
         { status: 200, body: [`rating: ${NOT_EATEN}`, (body) => jsonField(body, "rating") === NOT_EATEN] },
