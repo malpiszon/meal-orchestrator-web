@@ -1,7 +1,7 @@
 ---
 change_id: didnt-eat-mark
 title: Didn't eat mark
-status: impl_reviewed
+status: implemented
 created: 2026-12-22
 updated: 2026-12-22
 archived_at: null

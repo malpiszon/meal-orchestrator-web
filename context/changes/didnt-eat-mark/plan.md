@@ -313,7 +313,7 @@ No data changes: existing rows get `not_eaten = false` and satisfy the new const
 - [x] 1.1 Migration applies to the local stack without a reset: `npx supabase migration up` — a903dc7
 - [x] 1.2 Database tests pass: `npx supabase test db` (full output saved to a log, per lessons.md) — a903dc7
 - [x] 1.3 Type check and unit tests pass: `npx astro check` and `npm test` — a903dc7
-- [ ] 1.4 CI: migration replay passes on the PR
+- [x] 1.4 CI: migration replay passes on the PR — afdea9f
 
 #### Manual
 
@@ -324,7 +324,7 @@ No data changes: existing rows get `not_eaten = false` and satisfy the new const
 #### Automated
 
 - [x] 2.1 Type check and unit tests pass: `npx astro check` and `npm test` — 3a7bf88
-- [ ] 2.2 CI: `npm run smoke` passes on the PR
+- [x] 2.2 CI: `npm run smoke` passes on the PR — afdea9f
 
 #### Manual
 
@@ -335,7 +335,7 @@ No data changes: existing rows get `not_eaten = false` and satisfy the new const
 #### Automated
 
 - [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test` — 4052bfd
-- [ ] 3.2 CI: `npm run test:e2e` passes on the PR
+- [x] 3.2 CI: `npm run test:e2e` passes on the PR — afdea9f
 
 #### Manual
 
@@ -348,8 +348,8 @@ No data changes: existing rows get `not_eaten = false` and satisfy the new const
 
 #### Automated
 
-- [x] 4.1 Prettier leaves the docs unchanged: `npx prettier --check docs context/foundation/prd.md`
+- [x] 4.1 Prettier leaves the docs unchanged: `npx prettier --check docs context/foundation/prd.md` — afdea9f
 
 #### Manual
 
-- [x] 4.2 `docs/api.md` matches the behaviour seen in Phase 3's manual check
+- [x] 4.2 `docs/api.md` matches the behaviour seen in Phase 3's manual check — afdea9f
