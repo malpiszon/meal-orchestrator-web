@@ -52,8 +52,11 @@ export interface PlanMealOption {
   is_recommended: boolean;
   /** The user's choice for the slot; mo-web's suggested pick until the user swaps. */
   is_chosen: boolean;
-  /** The user's rating of this option (1-5), embedded from `meal_ratings`; `null` when not rated. */
-  meal_ratings: { rating: number } | null;
+  /**
+   * The user's rating of this option (1-5) or its "Didn't eat" mark (`rating` null, `not_eaten` true), embedded
+   * from `meal_ratings`; `null` when it has neither. Read it with `storedRating`.
+   */
+  meal_ratings: { rating: number | null; not_eaten: boolean } | null;
 }
 
 /** A `weekly_plans` row with its embedded options (raw payload not selected). */

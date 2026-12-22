@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { describe, expect, it } from "vitest";
-import { getPlanRatings, rateMeal, RatingWriteError, ratingWriteErrorKind } from "@/lib/services/ratings";
+import { describe, expect, it, vi } from "vitest";
+import { getPlanRatings, markNotEaten, rateMeal, RatingWriteError, ratingWriteErrorKind } from "@/lib/services/ratings";
 
 describe("ratingWriteErrorKind", () => {
   it("maps rate_meal's deliberate errors", () => {
@@ -12,6 +12,29 @@ describe("ratingWriteErrorKind", () => {
     expect(ratingWriteErrorKind({ code: "23514", message: "check constraint violation" })).toBe("failed");
     expect(ratingWriteErrorKind({ code: "P0002", message: "no rows" })).toBe("failed");
     expect(ratingWriteErrorKind({ message: "network" })).toBe("failed");
+  });
+});
+
+describe("markNotEaten", () => {
+  it("calls mark_not_eaten with the option", async () => {
+    const rpc = vi.fn(() => Promise.resolve({ data: null, error: null }));
+
+    await expect(markNotEaten({ rpc } as unknown as SupabaseClient, "option-1")).resolves.toBeUndefined();
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("mark_not_eaten", { p_option_id: "option-1" });
+  });
+
+  it.each([
+    ["P0002", "not_found", "not_found"],
+    ["55000", "not_rateable", "not_rateable"],
+    ["57014", "canceling statement due to statement timeout", "failed"],
+  ])("maps %s %s to %s and keeps the cause", async (code, message, kind) => {
+    const error = { code, message };
+    const supabase = { rpc: () => Promise.resolve({ data: null, error }) } as unknown as SupabaseClient;
+
+    const failure = await markNotEaten(supabase, "option-1").catch((caught: unknown) => caught);
+
+    expect(failure).toBeInstanceOf(RatingWriteError);
+    expect(failure).toMatchObject({ kind, message: `mark_not_eaten failed: ${code} ${message}`, cause: error });
   });
 });
 

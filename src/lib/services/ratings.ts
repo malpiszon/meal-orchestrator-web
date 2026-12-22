@@ -4,7 +4,7 @@ import { withPgrst303Retry } from "@/lib/postgrest-retry";
 /** Why a rating write failed: the option is missing or not the user's, it can't be rated (not chosen or outside the window), or anything else. */
 export type RatingWriteErrorKind = "not_found" | "not_rateable" | "failed";
 
-/** Thrown by `rateMeal`. `message` carries the Postgres code and message only. */
+/** Thrown by `rateMeal` and `markNotEaten`. `message` carries the Postgres code and message only. */
 export class RatingWriteError extends Error {
   readonly kind: RatingWriteErrorKind;
 
@@ -20,7 +20,7 @@ interface RpcError {
   message: string;
 }
 
-// The errors `rate_meal` raises on purpose (see 20261008120000_meal_ratings.sql).
+// The errors `rate_meal` and `mark_not_eaten` raise on purpose (see 20261222120000_not_eaten_mark.sql).
 export function ratingWriteErrorKind(error: RpcError): RatingWriteErrorKind {
   if (error.code === "P0002" && error.message === "not_found") return "not_found";
   if (error.code === "55000" && error.message === "not_rateable") return "not_rateable";
@@ -28,8 +28,8 @@ export function ratingWriteErrorKind(error: RpcError): RatingWriteErrorKind {
 }
 
 /**
- * Store `rating` (1-5) as the user's rating of the chosen option `optionId`, or clear it when `rating`
- * is `null`, through `public.rate_meal` (security definer; it checks the option's owner, that it is
+ * Store `rating` (1-5) as the user's rating of the chosen option `optionId`, replacing a "Didn't eat" mark, or
+ * clear its rating or mark when `rating` is `null`, through `public.rate_meal` (security definer; it checks the option's owner, that it is
  * chosen and the rateable window). Pass the user's cookie-session client. Returns the stored rating, or
  * `null` after a clear; throws a `RatingWriteError`. Retries PGRST303 "JWT issued at future" first
  * (see `withPgrst303Retry`): PostgREST raises it before any SQL runs, so a retry can't apply the write twice.
@@ -56,6 +56,23 @@ export async function rateMeal(
     throw new RatingWriteError("failed", "rate_meal failed: returned no rating");
   }
   return stored;
+}
+
+/**
+ * Mark the chosen option `optionId` as not eaten, replacing its rating if it has one, through
+ * `public.mark_not_eaten` (security definer, with the same checks as `rate_meal`). `rateMeal` with `null` clears
+ * the mark. Same client, error and retry conventions as `rateMeal`.
+ */
+export async function markNotEaten(supabase: SupabaseClient, optionId: string): Promise<void> {
+  const { error } = await withPgrst303Retry("mark_not_eaten", () =>
+    supabase.rpc("mark_not_eaten", { p_option_id: optionId }),
+  );
+
+  if (error) {
+    throw new RatingWriteError(ratingWriteErrorKind(error), `mark_not_eaten failed: ${error.code} ${error.message}`, {
+      cause: error,
+    });
+  }
 }
 
 /** A row returned by `public.get_plan_ratings`. */

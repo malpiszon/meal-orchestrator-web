@@ -290,6 +290,8 @@ const RATING = 5;
 const RATING_LABEL = "Chef's kiss";
 // The rating the 1/5 step gives (Never again).
 const LOWEST_RATING = 1;
+// The "Didn't eat" mark, sent and returned in place of a rating (NOT_EATEN in src/lib/ratings.ts).
+const NOT_EATEN = "not_eaten";
 const MO_INGEST_TOKEN = process.env.MO_INGEST_TOKEN;
 // Optional: the Supabase instance the server uses, to check its grants directly (CI sets both).
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -770,7 +772,7 @@ function historyItemFor(body, planId) {
   return item?.slice(0, item.indexOf("</li>")) ?? "";
 }
 
-/** Rates option `optionId` with `rating` (1-5, or `null` to clear) as the signed-in user. */
+/** Rates option `optionId` with `rating` (1-5, `NOT_EATEN`, or `null` to clear) as the signed-in user. */
 const rate = (optionId, rating) => request(RATINGS, { method: "POST", json: { optionId, rating } });
 
 /**
@@ -1277,6 +1279,32 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         { status: 200, body: ratedFacePressed(false) },
       ],
       [
+        "rating with an unknown string is rejected",
+        () => (ratedOptionId ? rate(ratedOptionId, "eaten") : stepFailure("no rated option id")),
+        { status: 400, body: ["error: invalid_request", (body) => jsonField(body, "error") === "invalid_request"] },
+      ],
+      [
+        "marking the meal as not eaten is saved",
+        () => (ratedOptionId ? rate(ratedOptionId, NOT_EATEN) : stepFailure("no rated option id")),
+        { status: 200, body: [`rating: ${NOT_EATEN}`, (body) => jsonField(body, "rating") === NOT_EATEN] },
+      ],
+      [
+        // The current week is the only saved week with the meal, so without it the meal has no history at all.
+        "next week shows no rating or recency note on the meal not eaten",
+        () => request("/dashboard"),
+        {
+          status: 200,
+          body: [
+            `"Next week" has "${ratedName}" without "Last rated" and "In your plan"`,
+            (body) => {
+              const label = optionLabelFor(panels(body).nextWeek, ratedName ?? "");
+              return label !== "" && !label.includes("Last rated") && !label.includes("In your plan");
+            },
+          ],
+        },
+      ],
+      [
+        // Also proves that a rating replaces the "Didn't eat" mark.
         "meal is rated again",
         () => (ratedOptionId ? rate(ratedOptionId, RATING) : stepFailure("no rated option id")),
         { status: 200, body: [`rating: ${RATING}`, (body) => jsonField(body, "rating") === RATING] },
@@ -1924,6 +1952,14 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         { status: 404, body: ["error: not_found", (body) => jsonField(body, "error") === "not_found"] },
       ],
       [
+        "second user: marking the smoke user's meal as not eaten is not found",
+        () =>
+          ratedOptionId
+            ? requestAsSecond(RATINGS, { method: "POST", json: { optionId: ratedOptionId, rating: NOT_EATEN } })
+            : stepFailure("no rated option id"),
+        { status: 404, body: ["error: not_found", (body) => jsonField(body, "error") === "not_found"] },
+      ],
+      [
         "second user: marking the smoke user's meal not ordered is not found",
         () => markRatedMeal(true, secondJar),
         { status: 404, body: ["error: not_found", (body) => jsonField(body, "error") === "not_found"] },
@@ -2045,6 +2081,7 @@ const steps = KEEPALIVE_EXPECT_FAILURE
               ["confirm_plan", ["laterPlanId"], () => ({ p_plan_id: laterPlanId })],
               ["rate_meal", ["ratedOptionId"], () => ({ p_option_id: ratedOptionId, p_rating: 4 })],
               ["rate_meal", ["ratedOptionId"], () => ({ p_option_id: ratedOptionId, p_rating: null }), " (clearing)"],
+              ["mark_not_eaten", ["ratedOptionId"], () => ({ p_option_id: ratedOptionId })],
             ].map(([fn, needs, args, suffix = ""]) => [
               `second user: database API rpc/${fn}${suffix} with the smoke user's ids is not found`,
               () => secondUserCall(needs, () => restAsSecondUser(`rpc/${fn}`, { method: "POST", json: args() })),

@@ -293,7 +293,7 @@ None: one more column in an existing embed, and one primary-key lookup per histo
 
 ## Migration Notes
 
-No data changes: existing rows get `not_eaten = false` and satisfy the new constraint. Push the migration after the PR's CI is green and before merging (`docs/deployment.md`). The code can be rolled back without reverting the migration: the old Worker shows a not-eaten meal as unrated.
+No data changes: existing rows get `not_eaten = false` and satisfy the new constraint. Push the migration after the PR's CI is green and before merging (`docs/deployment.md`). The code can be rolled back without reverting the migration: the old Worker shows a not-eaten meal's faces as unrated, but counts it as rated in the day rules (a day of marked meals reads "All rated", and marking one not ordered asks for confirmation).
 
 ## References
 
@@ -310,25 +310,25 @@ No data changes: existing rows get `not_eaten = false` and satisfy the new const
 
 #### Automated
 
-- [x] 1.1 Migration applies to the local stack without a reset: `npx supabase migration up`
-- [x] 1.2 Database tests pass: `npx supabase test db` (full output saved to a log, per lessons.md)
-- [x] 1.3 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 1.1 Migration applies to the local stack without a reset: `npx supabase migration up` — a903dc7
+- [x] 1.2 Database tests pass: `npx supabase test db` (full output saved to a log, per lessons.md) — a903dc7
+- [x] 1.3 Type check and unit tests pass: `npx astro check` and `npm test` — a903dc7
 - [ ] 1.4 CI: migration replay passes on the PR
 
 #### Manual
 
-- [x] 1.5 The migration's redefined functions differ from their latest definitions only as this plan says
+- [x] 1.5 The migration's redefined functions differ from their latest definitions only as this plan says — a903dc7
 
 ### Phase 2: API and page logic
 
 #### Automated
 
-- [ ] 2.1 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 2.1 Type check and unit tests pass: `npx astro check` and `npm test`
 - [ ] 2.2 CI: `npm run smoke` passes on the PR
 
 #### Manual
 
-- [ ] 2.3 With `npm run dev`, a signed-in `POST /api/ratings` with `"not_eaten"` on a meal of a saved current week answers 200, and a reload keeps its day settled
+- [x] 2.3 With `npm run dev`, a signed-in `POST /api/ratings` with `"not_eaten"` on a meal of a saved current week answers 200, and a reload keeps its day settled
 
 ### Phase 3: UI
 

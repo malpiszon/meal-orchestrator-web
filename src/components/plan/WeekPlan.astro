@@ -38,11 +38,12 @@ const dayUnmarkedMeals = (day: PlanDay) =>
 /** The day's chosen options, which "Day not ordered" covers. */
 const dayOptionIds = (day: PlanDay) => day.slots.map((slot) => slot.chosen.id);
 /**
- * Those of them rated: marking the day or the meal deletes the rating (marked meals never have one). Unknown
- * meals are left out: their page shows no rating, so the confirmation shouldn't ask about one.
+ * Those of them rated: marking the day or the meal deletes the rating (marked meals never have one). A "Didn't
+ * eat" mark is deleted without asking. Unknown meals are left out: their page shows no rating, so the
+ * confirmation shouldn't ask about one.
  */
 const dayRatedOptionIds = (day: PlanDay) =>
-  day.slots.filter((slot) => !slot.unknown && slot.chosen.meal_ratings != null).map((slot) => slot.chosen.id);
+  day.slots.filter((slot) => !slot.unknown && slot.chosen.meal_ratings?.rating != null).map((slot) => slot.chosen.id);
 ---
 
 <section aria-labelledby={headingId} class="flex flex-col gap-4">
