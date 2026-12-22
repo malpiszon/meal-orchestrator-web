@@ -39,11 +39,11 @@ Meal Orchestrator (MO) emails a weekly meal recommendation; mo-web receives that
 
 ## At a glance
 
-| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status   |
-| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | -------- |
-| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | done     |
-| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | proposed |
-| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | proposed |
+| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status      |
+| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | ----------- |
+| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | done        |
+| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | in-progress |
+| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | proposed    |
 
 ## Baseline
 
@@ -87,7 +87,7 @@ None: every layer M-3 touches is present. The new slot states are introduced by 
 - **Unknowns:**
   - PRD Open Question 5: do the suggested picks of a never-saved started plan keep rating prompts, or show none? Do they count toward "All rated"? (Ratings feed the suggested picks, and those weeks were mostly ordered.) — Owner: this item's `/10x-plan`. Block: no.
 - **Risk:** this is the harm actually seen (rating prompts and "her plan" on weeks another household user never saved); it waits for S-01 so the two states ("known nothing" and "unknown") are designed side by side and stay distinct, instead of "unknown" being stored as "not ordered" (the frame showed those weeks were mostly ordered).
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-03: "Didn't eat" mark
 

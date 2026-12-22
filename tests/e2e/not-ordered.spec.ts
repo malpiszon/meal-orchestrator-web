@@ -9,6 +9,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { todayInWarsaw } from "@/lib/plans";
 import { signIn } from "./support/auth";
 import { deliverWeek, nextMonday, thisMonday } from "./support/deliveries";
+import { saveWeek } from "./support/plans";
 import { openTab } from "./support/tabs";
 import { ensureUserWithPassword } from "./support/users";
 
@@ -83,6 +84,8 @@ test("a rated meal is marked not ordered after a confirmation, undone, and a ful
     // Next week stays unsaved, so the dashboard opens on it: the reloads below must still come back to This week.
     await deliverWeek(request, { email, weekStart: thisMonday(today) });
     await deliverWeek(request, { email, weekStart: nextMonday(today) });
+    // This week counts as saved before it started, so its meals can be rated (a never-saved one can't).
+    await saveWeek(email, thisMonday(today));
     await ensureUserWithPassword(email, password);
     await signIn(page, email, password);
     await expect(page.getByRole("tab", { name: "Next week" })).toHaveAttribute("aria-selected", "true");

@@ -8,6 +8,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { todayInWarsaw } from "@/lib/plans";
 import { signIn } from "./support/auth";
 import { deliverWeek, thisMonday } from "./support/deliveries";
+import { saveWeek } from "./support/plans";
 import { openTab } from "./support/tabs";
 import { ensureUserWithPassword } from "./support/users";
 
@@ -55,6 +56,8 @@ test("a fully rated day collapses, reopens from the keyboard and still rates (co
   await test.step("MO delivers this week and the user signs in", async () => {
     // The delivery creates the account; the Admin API gives it a password instead of the invitation.
     await deliverWeek(request, { email, weekStart: thisMonday(today) });
+    // Saved before it started, so its meals can be rated (a never-saved week is unknown-week.spec.ts).
+    await saveWeek(email, thisMonday(today));
     await ensureUserWithPassword(email, password);
     await signIn(page, email, password);
   });

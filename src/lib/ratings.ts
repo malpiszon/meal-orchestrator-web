@@ -50,12 +50,23 @@ export function isMarkable(mealDate: string, today: string): boolean {
 }
 
 /**
- * Whether `day` is settled: every slot is marked not ordered or its chosen meal has a stored rating (any
- * value, 1 included). Ratings on options that aren't chosen don't count; a day with no slots is not fully
- * rated.
+ * Whether `day` is settled: every slot is marked not ordered, unknown (nothing left to rate) or its chosen meal
+ * has a stored rating (any value, 1 included). Ratings on options that aren't chosen don't count; a day with no
+ * slots is not fully rated.
  */
 export function isDayFullyRated(day: PlanDay): boolean {
-  return day.slots.length > 0 && day.slots.every((slot) => slot.notOrdered || slot.chosen.meal_ratings != null);
+  return (
+    day.slots.length > 0 &&
+    day.slots.every((slot) => slot.notOrdered || slot.unknown || slot.chosen.meal_ratings != null)
+  );
+}
+
+/**
+ * Whether `day` collapses as "Not recorded": every slot is unknown or marked not ordered, and at least one is
+ * unknown. Check `isDayNotOrdered` first; a day with no slots is not.
+ */
+export function isDayNotRecorded(day: PlanDay): boolean {
+  return day.slots.some((slot) => slot.unknown) && day.slots.every((slot) => slot.unknown || slot.notOrdered);
 }
 
 /** Whether every slot of `day` is marked not ordered; a day with no slots is not. */

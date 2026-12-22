@@ -67,11 +67,12 @@ insert into auth.users (id, email) values
 
 -- History, written directly as the table owner. User A, provider ntfy, week of day -14: BAD rated 1,
 -- GREAT 5, GOOD 4, OK3 3, FLIP rated 5 on day -13 and 1 on day -12 (the latest). User A, provider
--- other: OTHERPROV rated 1. User B, provider ntfy: OTHERUSER rated 1.
-insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload) values
-  ('10000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'ntfy', pg_temp.d(-14), pg_temp.d(-10), '{}'),
-  ('10000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'other', pg_temp.d(-21), pg_temp.d(-17), '{}'),
-  ('20000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002', 'ntfy', pg_temp.d(-14), pg_temp.d(-10), '{}');
+-- other: OTHERPROV rated 1. User B, provider ntfy: OTHERUSER rated 1. The history weeks are saved: a
+-- never-saved started week holds no rating (unknown_unsaved_plans.test.sql).
+insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload, saved_at) values
+  ('10000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'ntfy', pg_temp.d(-14), pg_temp.d(-10), '{}', now()),
+  ('10000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'other', pg_temp.d(-21), pg_temp.d(-17), '{}', now()),
+  ('20000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002', 'ntfy', pg_temp.d(-14), pg_temp.d(-10), '{}', now());
 
 insert into public.plan_meal_options
   (id, plan_id, user_id, meal_date, meal_type, variant_index, provider_meal_id, name, score, is_recommended, is_chosen)
@@ -248,10 +249,10 @@ select is(
   'saved re-delivery: saved_at is unchanged'
 );
 
--- Late rating. A's started, unsaved week of day -1 (written directly): LATE chosen on day 0 (rateable)
--- and day 1, ALT0 and ALTC only offered.
-insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload) values
-  ('10000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'ntfy', pg_temp.d(-1), pg_temp.d(3), '{}');
+-- Late rating. A's started week of day -1, saved before it started (written directly; a never-saved
+-- started week can't be rated): LATE chosen on day 0 (rateable) and day 1, ALT0 and ALTC only offered.
+insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload, saved_at) values
+  ('10000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'ntfy', pg_temp.d(-1), pg_temp.d(3), '{}', now());
 insert into public.plan_meal_options
   (id, plan_id, user_id, meal_date, meal_type, variant_index, provider_meal_id, name, score, is_recommended, is_chosen)
 values
@@ -319,7 +320,7 @@ select results_eq(
 select results_eq(
   $$ select * from pg_temp.chosen('10000000-0000-0000-0000-000000000003') $$,
   $$ values (0, 'lunch', 'LATE'), (1, 'lunch', 'LATE') $$,
-  'late rating: a started unsaved week (the rated meal''s own) keeps LATE'
+  'late rating: a started week (the rated meal''s own) keeps LATE'
 );
 select results_eq(
   $$ select * from pg_temp.chosen(pg_temp.pid('aaaaaaaa-0000-0000-0000-000000000001', 0)) $$,

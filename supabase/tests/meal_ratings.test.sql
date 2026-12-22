@@ -14,13 +14,15 @@ insert into auth.users (id, email) values
 -- Window fixtures (user A, user B), relative to today (T). Plan rows need not start on a Monday here.
 -- 10..01: user A, starts T - 8 (T - 8 and T - 7). 10..02: user A, starts T (T and T + 1).
 -- 20..01: user B, starts T.
-insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload) values
+-- All plans here are saved (saved_at set): a never-saved started plan can't be rated
+-- (unknown_unsaved_plans.test.sql).
+insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload, saved_at) values
   ('10000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'ntfy',
-   (now() at time zone 'Europe/Warsaw')::date - 8, (now() at time zone 'Europe/Warsaw')::date - 4, '{}'),
+   (now() at time zone 'Europe/Warsaw')::date - 8, (now() at time zone 'Europe/Warsaw')::date - 4, '{}', now()),
   ('10000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'ntfy',
-   (now() at time zone 'Europe/Warsaw')::date, (now() at time zone 'Europe/Warsaw')::date + 4, '{}'),
+   (now() at time zone 'Europe/Warsaw')::date, (now() at time zone 'Europe/Warsaw')::date + 4, '{}', now()),
   ('20000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002', 'ntfy',
-   (now() at time zone 'Europe/Warsaw')::date, (now() at time zone 'Europe/Warsaw')::date + 4, '{}');
+   (now() at time zone 'Europe/Warsaw')::date, (now() at time zone 'Europe/Warsaw')::date + 4, '{}', now());
 
 insert into public.plan_meal_options
   (id, plan_id, user_id, meal_date, meal_type, variant_index, provider_meal_id, name, score, is_recommended, is_chosen)
@@ -44,11 +46,11 @@ values
 -- "Latest" fixtures (user C), fixed dates. Meal M, provider ntfy: 10-01, 10-08, then the annotated week
 -- with M on 10-15 lunch and dinner and 10-16. Meal M on 10-10 of another provider. Meal K: annotated on
 -- 10-13, rated only on 10-14 (later). Meal N: offered on 10-15, never rated.
-insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload) values
-  ('30000000-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000003', 'ntfy', '2026-09-28', '2026-10-02', '{}'),
-  ('30000000-0000-0000-0000-000000000002', 'cccccccc-0000-0000-0000-000000000003', 'ntfy', '2026-10-05', '2026-10-09', '{}'),
-  ('30000000-0000-0000-0000-000000000003', 'cccccccc-0000-0000-0000-000000000003', 'other', '2026-10-10', '2026-10-11', '{}'),
-  ('30000000-0000-0000-0000-000000000004', 'cccccccc-0000-0000-0000-000000000003', 'ntfy', '2026-10-12', '2026-10-16', '{}');
+insert into public.weekly_plans (id, user_id, provider, week_start, week_end, raw_payload, saved_at) values
+  ('30000000-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000003', 'ntfy', '2026-09-28', '2026-10-02', '{}', '2026-09-27'),
+  ('30000000-0000-0000-0000-000000000002', 'cccccccc-0000-0000-0000-000000000003', 'ntfy', '2026-10-05', '2026-10-09', '{}', '2026-10-04'),
+  ('30000000-0000-0000-0000-000000000003', 'cccccccc-0000-0000-0000-000000000003', 'other', '2026-10-10', '2026-10-11', '{}', '2026-10-09'),
+  ('30000000-0000-0000-0000-000000000004', 'cccccccc-0000-0000-0000-000000000003', 'ntfy', '2026-10-12', '2026-10-16', '{}', '2026-10-11');
 
 insert into public.plan_meal_options
   (id, plan_id, user_id, meal_date, meal_type, variant_index, provider_meal_id, name, score, is_recommended, is_chosen)

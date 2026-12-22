@@ -10,9 +10,11 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import {
   formatDayLabel,
   formatEditableUntil,
+  formatPlanSavedStatus,
   formatSavedAt,
   formatWeekRange,
   groupPlanOptions,
+  isPlanUnknown,
   openPlanTab,
   todayInWarsaw,
 } from "@/lib/plans";
@@ -135,7 +137,13 @@ const upcomingDays: EditorDay[] = upcomingPlan
         <PlanTabs client:load defaultTab={defaultTab}>
           <Fragment slot="current">
             {currentPlan ? (
-              <WeekPlan plan={currentPlan} label="This week" today={today} collapseRatedDays />
+              <WeekPlan
+                plan={currentPlan}
+                label="This week"
+                status={isPlanUnknown(currentPlan, today) ? formatPlanSavedStatus(currentPlan.saved_at) : undefined}
+                today={today}
+                collapseRatedDays
+              />
             ) : (
               <NothingThisWeek />
             )}

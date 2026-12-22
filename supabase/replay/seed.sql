@@ -6,7 +6,9 @@
 -- Rows are created only through the RPCs whose signatures supabase/tests/rpc_contract.test.sql pins
 -- (ingest_weekly_plan, choose_plan_option, confirm_plan, rate_meal), never by inserting plans or options,
 -- so the file stays valid at whichever version the replay starts from (20261008180000 or later). Only the
--- two users are inserted directly, as the delivery route needs an existing account.
+-- two users are inserted directly, as the delivery route needs an existing account, and the started weeks
+-- get saved_at directly before they are rated: no RPC can save a started week, and from 20261221120000 a
+-- never-saved started week can't be rated (S-02, unknown-unsaved-plans).
 --
 -- Dates are relative to the real Warsaw today (T), as the base version's functions see it. This file runs
 -- outside the pgTAP suite, so it may derive the date itself; it creates no function outside pg_temp.
@@ -99,6 +101,12 @@ select pg_temp.send('replay-b@test.local', 20, 'b+20',
   pg_temp.o(20, 'dinner', 0, 'PHO', 8, true), pg_temp.o(20, 'dinner', 1, 'WRAP', 6, false));
 
 reset role;
+
+-- The history and current weeks were delivered after they started, so they are unsaved; save them, as a
+-- user who saved before the week started, so their meals can be rated.
+update public.weekly_plans set saved_at = now()
+ where user_id in ('cafe0000-0000-0000-0000-00000000000a', 'cafe0000-0000-0000-0000-00000000000b')
+   and week_start <= pg_temp.d(0);
 
 -- A: swaps the T+5 dinner to FISH (saves the plan), then rates. SOUP 1/5 (Never again) re-picks the
 -- unsaved T+11 plan, whose lunch becomes PASTA; the saved T+4 plan keeps SOUP. STEW is rated twice, so

@@ -10,6 +10,7 @@ import { todayInWarsaw } from "@/lib/plans";
 import { setPassword, signIn } from "./support/auth";
 import { deliverWeek, nextMonday, thisMonday } from "./support/deliveries";
 import { readInvitationLink } from "./support/mailpit";
+import { saveWeek } from "./support/plans";
 import { openTab } from "./support/tabs";
 
 // A new user, invited by email: start without the stored session of auth.setup.ts.
@@ -40,6 +41,8 @@ test("a new user saves, swaps and rates meals, and finds them after signing in a
     // The first delivery creates the account and emails the invitation; a started week is stored too.
     await deliverWeek(request, { email, weekStart: thisMonday(today) });
     await deliverWeek(request, { email, weekStart: nextMonday(today) });
+    // This week counts as saved before it started, so its meals can be rated (a never-saved one can't).
+    await saveWeek(email, thisMonday(today));
   });
 
   await test.step("the invitation link opens the set-password page", async () => {

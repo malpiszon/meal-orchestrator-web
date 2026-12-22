@@ -363,6 +363,12 @@ if (!KEEPALIVE_EXPECT_FAILURE) {
     );
     process.exit(1);
   }
+  // The steps create accounts, reset passwords and save plans with the service-role key: never against a hosted project.
+  const supabaseHost = new URL(SUPABASE_URL).hostname;
+  if (!["127.0.0.1", "localhost"].includes(supabaseHost)) {
+    console.error(`The smoke test runs only against local Supabase; SUPABASE_URL points at ${supabaseHost}.`);
+    process.exit(1);
+  }
   if (!SUPABASE_KEY) console.log("SKIP  anon grant check (set SUPABASE_KEY)\n");
   if (!MAILPIT_URL) console.log("SKIP  real reset email (set MAILPIT_URL)\n");
   if (!SUPABASE_KEY) console.log("SKIP  delivery round trip (set SUPABASE_KEY)\n");
@@ -459,16 +465,19 @@ if (!KEEPALIVE_EXPECT_FAILURE) {
   }
 
   // The current week: the same sample, with the meal renamed there, so that its name is specific to
-  // "This week" and the upcoming week's old name still occurs only in the upcoming week. It is never
-  // saved (a started week can't be), so it must give the upcoming week no recency notes.
+  // "This week" and the upcoming week's old name still occurs only in the upcoming week. Delivered late (it
+  // has started), it is never saved by the user, so it is unknown: it gives the upcoming week no recency notes
+  // and its meals can't be rated. The fixture then saves it through the service role, as a week saved before
+  // it started, for the rating and not-ordered steps.
   const thisWeek = currentMonday();
   currentDelivery = await loadDelivery(email, thisWeek);
   currentName = `Smoke current-week meal ${Date.now()}`;
   currentDelivery.days[0].meals[0].variants[index].name = currentName;
-  // The meal the 1/5 step rates: chosen (the week is never saved and has no earlier ratings), on the Monday,
-  // so always rateable, and offered as the recommendation of the upcoming week's 1/5 slot.
+  // The meal the 1/5 step rates: chosen (the recommendation, as the week is delivered with no earlier ratings
+  // and saved unchanged), on the Monday, so always rateable once saved, and offered as the recommendation of the
+  // upcoming week's 1/5 slot.
   currentDelivery.days[0].meals[0].variants[index].provider_meal_id = neverAgainMealId;
-  // Rating: the recommended (so chosen, as the week is never saved) option of the Monday's second meal.
+  // Rating: the recommended (so chosen, as the week is saved unchanged) option of the Monday's second meal.
   // The Monday of the current week is always within the rateable window (today - 7 .. today).
   const ratedMeal = currentDelivery.days[0].meals[1];
   if (!ratedMeal || ratedMeal.variants.length < 2) {
@@ -655,6 +664,20 @@ async function createSmokeUser(userEmail = email, userPassword = password) {
 /** Reads `query` (a /rest/v1 path) with the service-role key, past RLS. `rows` is the parsed list, or undefined. */
 async function serviceRoleRead(query) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, { headers: serviceRoleHeaders() });
+  const body = await response.text();
+  return { status: response.status, location: "", body, rows: listRows(response.ok, body) };
+}
+
+/**
+ * Writes `json` with `method` (e.g. PATCH) to `query` (a /rest/v1 path) with the service-role key, past RLS.
+ * `rows` is the parsed list of written rows, or undefined.
+ */
+async function serviceRoleWrite(query, method, json) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
+    method,
+    headers: { ...serviceRoleHeaders(), Prefer: "return=representation" },
+    body: JSON.stringify(json),
+  });
   const body = await response.text();
   return { status: response.status, location: "", body, rows: listRows(response.ok, body) };
 }
@@ -1096,7 +1119,8 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         { status: 200, body: [`contains "${oldName}"`, (body) => body.includes(escapeHtml(oldName ?? ""))] },
       ],
       [
-        // The current week can never be saved and the upcoming one is not saved yet: neither counts as history.
+        // Neither the current week (saved by the fixture only below) nor the upcoming one is saved yet: neither
+        // counts as history.
         "dashboard shows no recency notes while no earlier plan is saved",
         () => request("/dashboard"),
         {
@@ -1111,6 +1135,27 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         },
       ],
       [
+        // A started week never saved is unknown: its chosen options are only suggested picks, not rateable.
+        "dashboard shows the never-saved current week as suggested picks without faces",
+        () => request("/dashboard"),
+        {
+          status: 200,
+          body: [
+            `"This week" has "${ratedName}", "Not saved: suggested picks", "Suggested, not recorded" and "Not recorded", and no faces`,
+            (body) => {
+              const { thisWeek } = panels(body);
+              return (
+                thisWeek.includes(escapeHtml(ratedName ?? "")) &&
+                showsNotSavedLabel(thisWeek) &&
+                thisWeek.includes("Suggested, not recorded") &&
+                thisWeek.includes("Not recorded") &&
+                !thisWeek.includes("data-rating-option-id")
+              );
+            },
+          ],
+        },
+      ],
+      [
         "rating without session is rejected",
         () =>
           request(RATINGS, {
@@ -1119,6 +1164,54 @@ const steps = KEEPALIVE_EXPECT_FAILURE
             headers: { Cookie: "" },
           }),
         { status: 401 },
+      ],
+      [
+        "rating a chosen meal of the never-saved current week is refused",
+        async () => {
+          const { thisWeek } = panels((await request("/dashboard")).body);
+          ratedOptionId = optionIdFor(thisWeek, ratedName ?? "");
+          return ratedOptionId ? rate(ratedOptionId, RATING) : stepFailure(`no "${ratedName}" in "This week"`);
+        },
+        { status: 409, body: ["error: not_rateable", (body) => jsonField(body, "error") === "not_rateable"] },
+      ],
+      [
+        // Fixture: as if the user had kept the picks the evening before the week started. From here on the
+        // current week counts as history, so "Next week" options of its chosen meals get recency notes.
+        "fixture: the current week is saved through the service role",
+        () => {
+          if (!currentPlanId) return stepFailure("no current plan_id");
+          const savedAt = new Date(Date.parse(`${currentDelivery.week_start}T00:00:00Z`) - 6 * 3_600_000);
+          return serviceRoleWrite(`weekly_plans?id=eq.${currentPlanId}`, "PATCH", { saved_at: savedAt.toISOString() });
+        },
+        {
+          status: 200,
+          body: [
+            "one plan with saved_at set",
+            (body) => {
+              const rows = listRows(true, body);
+              return rows?.length === 1 && typeof rows[0].saved_at === "string";
+            },
+          ],
+        },
+      ],
+      [
+        "dashboard shows the saved current week with faces and no suggested picks",
+        () => request("/dashboard"),
+        {
+          status: 200,
+          body: [
+            `"This week" shows the faces of "${ratedName}" with none pressed, and no "Suggested, not recorded" or "Not saved"`,
+            (body) => {
+              const { thisWeek } = panels(body);
+              return (
+                ratedOptionId !== undefined &&
+                hasPressedFace(thisWeek, ratedOptionId) === false &&
+                !thisWeek.includes("Suggested, not recorded") &&
+                !showsNotSavedLabel(thisWeek)
+              );
+            },
+          ],
+        },
       ],
       [
         "rating a chosen meal of this week is saved",
@@ -1135,16 +1228,17 @@ const steps = KEEPALIVE_EXPECT_FAILURE
         { status: 200, body: ratedFacePressed(true) },
       ],
       [
-        // The current week is never saved: a rated meal was had, so its rating shows on later plans anyway.
+        // The rating of a meal had in the (saved) current week shows on later plans that offer it, beside the
+        // recency note the saved week now gives it.
         "next week shows the rating on the same meal",
         () => request("/dashboard"),
         {
           status: 200,
           body: [
-            `"Next week" has "Last rated" and "${RATING_LABEL}" on "${ratedName}"`,
+            `"Next week" has "Last rated", "${RATING_LABEL}" and "In your plan" on "${ratedName}"`,
             (body) => {
               const label = optionLabelFor(panels(body).nextWeek, ratedName ?? "");
-              return label.includes("Last rated") && showsText(label, RATING_LABEL);
+              return label.includes("Last rated") && showsText(label, RATING_LABEL) && label.includes("In your plan");
             },
           ],
         },
@@ -1535,7 +1629,9 @@ const steps = KEEPALIVE_EXPECT_FAILURE
       ],
       [
         // The saved week counts as history from its save, including its own earlier days: the meal chosen
-        // by the swap on the first day gives its repeat on the second day a note.
+        // by the swap on the first day gives its repeat on the second day a note (later than any note from the
+        // saved current week). The swapped-away meal is not chosen in the current week (its Monday option there
+        // has the 1/5 meal's own id), so it still has no note.
         "Next week stays on the nearer week, with its same-week note",
         () => request("/dashboard"),
         {

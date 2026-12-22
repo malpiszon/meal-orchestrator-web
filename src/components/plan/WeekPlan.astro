@@ -3,24 +3,32 @@ import MealSlot from "@/components/plan/MealSlot.astro";
 import DayNotOrderedMenu from "@/components/plan/DayNotOrderedMenu";
 import NotOrderedUndo from "@/components/plan/NotOrderedUndo";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDayLabel, formatWeekRange, groupPlanOptions } from "@/lib/plans";
-import { isDayFullyRated, isDayNotOrdered, isMarkable } from "@/lib/ratings";
+import { formatDayLabel, formatWeekRange, groupPlanOptions, isPlanUnknown } from "@/lib/plans";
+import { isDayFullyRated, isDayNotOrdered, isDayNotRecorded, isMarkable } from "@/lib/ratings";
 import type { PlanDay, WeeklyPlan } from "@/types";
 
 interface Props {
   plan: WeeklyPlan;
   /** Eyebrow above the date range, e.g. "This week" / "Next week". */
   label: string;
+  /** A status line below the date range, e.g. "Not saved: suggested picks"; omit for none. */
+  status?: string;
   /** Option id → last earlier planned date (`getPlanRecency`); omit to show no recency notes. */
   recency?: Map<string, string>;
   /** Today in Europe/Warsaw (`todayInWarsaw`): which chosen meals can be rated, and which days marked not ordered. */
   today: string;
-  /** Collapse days whose slots are all rated or marked not ordered; "This week" only. */
+  /** Collapse days whose slots are all rated, unknown or marked not ordered; "This week" only. */
   collapseRatedDays?: boolean;
 }
 
-const { plan, label, recency, today, collapseRatedDays = false } = Astro.props;
-const days = groupPlanOptions(plan.plan_meal_options, undefined, plan.plan_not_ordered_slots);
+const { plan, label, status, recency, today, collapseRatedDays = false } = Astro.props;
+// A never-saved started week: its meals are suggested picks, shown dimmed and not rateable (`MealSlot`).
+const days = groupPlanOptions(
+  plan.plan_meal_options,
+  undefined,
+  plan.plan_not_ordered_slots,
+  isPlanUnknown(plan, today),
+);
 // Per plan, so two weeks on one page don't share a heading id.
 const headingId = `week-heading-${plan.id}`;
 
@@ -29,9 +37,12 @@ const dayUnmarkedMeals = (day: PlanDay) =>
   day.slots.filter((slot) => !slot.notOrdered).map((slot) => ({ mealType: slot.mealType, optionId: slot.chosen.id }));
 /** The day's chosen options, which "Day not ordered" covers. */
 const dayOptionIds = (day: PlanDay) => day.slots.map((slot) => slot.chosen.id);
-/** Those of them rated: marking the day or the meal deletes the rating (marked meals never have one). */
+/**
+ * Those of them rated: marking the day or the meal deletes the rating (marked meals never have one). Unknown
+ * meals are left out: their page shows no rating, so the confirmation shouldn't ask about one.
+ */
 const dayRatedOptionIds = (day: PlanDay) =>
-  day.slots.filter((slot) => slot.chosen.meal_ratings != null).map((slot) => slot.chosen.id);
+  day.slots.filter((slot) => !slot.unknown && slot.chosen.meal_ratings != null).map((slot) => slot.chosen.id);
 ---
 
 <section aria-labelledby={headingId} class="flex flex-col gap-4">
@@ -40,12 +51,13 @@ const dayRatedOptionIds = (day: PlanDay) =>
     <h2 id={headingId} class="text-xl font-semibold">
       {formatWeekRange(plan.week_start, plan.week_end)}
     </h2>
+    {status && <p class="mt-1 text-sm text-muted-foreground">{status}</p>}
   </div>
   {days.length === 0 && <p class="text-sm text-muted-foreground">This week's plan has no meals to show.</p>}
   {/*
     With `collapseRatedDays`, a fully rated day is a closed native disclosure: one line until opened, no client
     JavaScript. The card's padding and gap move to the summary and the content, so a closed card has no empty
-    space below the line.
+    space below the line. A settled day of unknown meals (and marks) reads "Not recorded" instead of "All rated".
   */}
   {/*
     A day with every meal marked not ordered is one compact line, on every view, with "Undo" while markable.
@@ -88,24 +100,28 @@ const dayRatedOptionIds = (day: PlanDay) =>
               <path d="m9 18 6-6-6-6"></path>
             </svg>
             <h3 class="leading-none font-semibold">{formatDayLabel(day.date)}</h3>
-            <span class="ml-auto flex items-center gap-1 text-sm text-muted-foreground">
-              {/* lucide "circle-check" icon, inlined: a lucide-react component would cost a React SSR pass. */}
-              <svg
-                aria-hidden="true"
-                class="size-4 shrink-0"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <circle cx="12" cy="12" r="10"></circle>
-                <path d="m9 12 2 2 4-4"></path>
-              </svg>
-              All rated
-            </span>
+            {isDayNotRecorded(day) ? (
+              <span class="ml-auto text-sm text-muted-foreground">Not recorded</span>
+            ) : (
+              <span class="ml-auto flex items-center gap-1 text-sm text-muted-foreground">
+                {/* lucide "circle-check" icon, inlined: a lucide-react component would cost a React SSR pass. */}
+                <svg
+                  aria-hidden="true"
+                  class="size-4 shrink-0"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="m9 12 2 2 4-4"></path>
+                </svg>
+                All rated
+              </span>
+            )}
           </summary>
           <CardContent className="flex flex-col gap-4 pb-6">
             {isMarkable(day.date, today) && (

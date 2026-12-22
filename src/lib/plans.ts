@@ -73,11 +73,15 @@ export function adjustedScore(score: number, rating: number | undefined): number
  *
  * `notOrdered` (the plan's `plan_not_ordered_slots`) sets each slot's `notOrdered`; marks of a date and
  * meal type the rows don't offer are ignored. Without it, no slot is marked.
+ *
+ * `unknown` (`isPlanUnknown` of the plan) sets `unknown` on every slot not marked not ordered: its chosen
+ * option is only the suggested pick. Default `false`, as for a saved or upcoming week.
  */
 export function groupPlanOptions<T extends GroupableOption>(
   rows: readonly T[],
   ratings?: ReadonlyMap<string, number>,
   notOrdered: readonly NotOrderedSlot[] = [],
+  unknown = false,
 ): PlanDay<T>[] {
   const marked = new Set(notOrdered.map((mark) => `${mark.meal_date}/${mark.meal_type}`));
   const adjusted = (option: T) => adjustedScore(option.score, ratings?.get(option.id));
@@ -109,6 +113,7 @@ export function groupPlanOptions<T extends GroupableOption>(
       const sorted = [...options].sort(bestFirst);
       const [first] = sorted;
       const chosen = sorted.find((option) => option.is_chosen) ?? first;
+      const isMarked = marked.has(`${date}/${mealType}`);
       slots.push({
         mealType,
         chosen,
@@ -117,7 +122,8 @@ export function groupPlanOptions<T extends GroupableOption>(
         starredIds: sorted
           .filter((option) => adjusted(option) === adjusted(first) && option.score === first.score)
           .map((option) => option.id),
-        notOrdered: marked.has(`${date}/${mealType}`),
+        notOrdered: isMarked,
+        unknown: unknown && !isMarked,
       });
     }
     return { date, slots };
@@ -223,6 +229,15 @@ export function formatSavedAt(isoTimestamp: string): string {
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${SHORT_WEEKDAYS[weekday]} ${day} ${SHORT_MONTHS[month - 1]}, ${pad(part("hour"))}:${pad(part("minute"))}`;
+}
+
+/**
+ * Whether what the user had in `plan` is unknown: it was never saved and has started by `today` (`YYYY-MM-DD`,
+ * from `todayInWarsaw`), so it can no longer be saved and its chosen options are only suggested picks.
+ */
+export function isPlanUnknown(plan: Pick<WeeklyPlan, "saved_at" | "week_start">, today: string): boolean {
+  // `YYYY-MM-DD` strings compare chronologically.
+  return plan.saved_at === null && plan.week_start <= today;
 }
 
 /** The eyebrow of a past week: e.g. "Saved Fri 9 Oct, 18:42", or "Not saved: suggested picks". */
