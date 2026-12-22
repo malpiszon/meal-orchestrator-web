@@ -39,11 +39,11 @@ Meal Orchestrator (MO) emails a weekly meal recommendation; mo-web receives that
 
 ## At a glance
 
-| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status      |
-| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | ----------- |
-| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | done        |
-| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | done        |
-| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | in-progress |
+| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status |
+| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | ------ |
+| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | done   |
+| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | done   |
+| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | done   |
 
 ## Baseline
 
@@ -100,7 +100,7 @@ None: every layer M-3 touches is present. The new slot states are introduced by 
 - **Unknowns:**
   - Do recency notes still count a not-eaten meal? Counting it keeps the PRD Non-Goal "history tracks the user's planned choices, not consumption"; skipping it changes that Non-Goal. — Owner: this item's `/10x-plan`. Block: no.
 - **Risk:** from the parked item (2026-10-30; its "cancelled" case is now FR-020, so this covers given away and spoiled). Agreed so far: a sixth choice next to the five faces; it follows the rating rules (only the chosen meal, same 7-day window, can be changed or cleared, read-only outside the window); the Next-week order, the suggested pick and "Last rated" ignore it and keep using the meal's latest real rating, never treating it as "unrated". First to go back to `## Parked` if time runs short.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -150,3 +150,4 @@ None roadmap-wide. PRD Open Questions 4 and 5 are per-slice unknowns of S-01 and
 
 - **S-01: user can mark a whole day, or a single meal, of a plan as not ordered and undo the mark, also after the plan's first day until a per-day cut-off; a meal marked not ordered asks for no rating, gives no recency note on later plans, and doesn't keep its day from collapsing to "All rated".** — Archived 2026-12-21 → `context/archive/2026-12-18-no-order-day/`. Lesson: —.
 - **S-02: user sees a plan that has started and was never saved with its meals shown as unknown, not as their choices, because mo-web doesn't know what was ordered.** — Archived 2026-12-22 → `context/archive/2026-12-21-unknown-unsaved-plans/`. Lesson: —.
+- **S-03: user can mark a chosen meal as not eaten, within the rating window, and change or clear the mark; it settles the day for "All rated" and has no other effect on ratings.** — Archived 2026-12-22 → `context/archive/2026-12-22-didnt-eat-mark/`. Lesson: —.
