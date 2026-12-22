@@ -9,7 +9,7 @@ main_goal: quality
 top_blocker: time
 milestone_id: plans-match-orders
 milestone_seq: 3
-milestone_status: open
+milestone_status: done
 tracker: github-issues
 gh_milestone: "M-3: Plans match what was ordered and eaten"
 ---
@@ -22,7 +22,7 @@ gh_milestone: "M-3: Plans match what was ordered and eaten"
 
 ## Milestone
 
-**M-3: Plans match what was ordered and eaten** — Status: open
+**M-3: Plans match what was ordered and eaten** — Status: done
 
 - **Intent:** a slot in a plan can be a known meal, known nothing (the user marked it not ordered, or the meal wasn't eaten) or unknown (a started plan the user never saved), and every page treats each state honestly: no rating prompts, recency notes or "All rated" blockers for meals the user didn't have or never recorded. No-order decisions made during the week, within the provider's window, can be recorded too.
 - **Source materials:** `context/foundation/prd.md` (v1, updated 2026-12-18): US-09, FR-020, FR-021 and Open Questions 4–6, from `context/archive/2026-12-18-no-order-day/frame.md`; plus the parked "Didn't eat" mark (user, 2026-12-19: it joins M-3, which answers PRD Open Question 6).
@@ -143,6 +143,7 @@ None roadmap-wide. PRD Open Questions 4 and 5 are per-slice unknowns of S-01 and
 
 - **M-1: Weekly plan loop with memory** (`weekly-plan-loop-with-memory`) — closed 2026-10-09. MO's weekly plan lands in mo-web for invited users, who see recency notes, swap and save the upcoming week, rate recent meals (which also order the options) and browse past weeks; all 13 slices and their foundations done.
 - **M-2: Regression safety net** (`regression-safety-net`) — closed 2026-10-17. Migrations, MO delivery, data isolation and the main journey are covered by tests that run locally and in CI, system faults reach Sentry, and the two mid-week dashboard changes shipped; S-01 to S-05 and S-07 to S-13 done, mutation testing (S-06) parked.
+- **M-3: Plans match what was ordered and eaten** (`plans-match-orders`) — closed 2026-12-22. A day or a meal can be marked not ordered, a started week the user never saved shows its meals as unknown, and a chosen meal the user didn't have can be marked "Didn't eat"; ratings, recency notes and "All rated" treat each state accordingly; S-01 to S-03 done.
 
 ## Done
 
