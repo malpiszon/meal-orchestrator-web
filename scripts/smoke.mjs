@@ -122,7 +122,7 @@ function showsText(html, text) {
 
 /**
  * Whether the rating faces (`data-rating-option-id`, "This week" layout) of option `optionId` in `html`
- * have a face pressed (`aria-pressed="true"`). `undefined` when that option has no faces.
+ * have a button pressed (`aria-pressed="true"`): a face, or "Didn't eat". `undefined` when that option has no faces.
  */
 function hasPressedFace(html, optionId) {
   const marker = `data-rating-option-id="${optionId}"`;

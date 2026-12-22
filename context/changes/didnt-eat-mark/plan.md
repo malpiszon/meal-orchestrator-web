@@ -334,22 +334,22 @@ No data changes: existing rows get `not_eaten = false` and satisfy the new const
 
 #### Automated
 
-- [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test`
+- [x] 3.1 Type check and unit tests pass: `npx astro check` and `npm test` — 4052bfd
 - [ ] 3.2 CI: `npm run test:e2e` passes on the PR
 
 #### Manual
 
-- [x] 3.3 The icon and divider look right and read as "didn't eat", not as a rating, in light and dark mode
-- [x] 3.4 At 360 px and 390 px wide, the six buttons stay on one line and nothing overflows
-- [x] 3.5 Setting, changing and clearing the mark works by touch and by keyboard, and a face replaces it
-- [x] 3.6 "This week" shows "Not eaten" and "All rated" as specified; a marked meal older than 7 days in `/history/<id>` shows a read-only "Didn't eat"
+- [x] 3.3 The icon and divider look right and read as "didn't eat", not as a rating, in light and dark mode — 4052bfd
+- [x] 3.4 At 360 px and 390 px wide, the six buttons stay on one line and nothing overflows — 4052bfd
+- [x] 3.5 Setting, changing and clearing the mark works by touch and by keyboard, and a face replaces it — 4052bfd
+- [x] 3.6 "This week" shows "Not eaten" and "All rated" as specified; a marked meal older than 7 days in `/history/<id>` shows a read-only "Didn't eat" — 4052bfd
 
 ### Phase 4: Docs
 
 #### Automated
 
-- [ ] 4.1 Prettier leaves the docs unchanged: `npx prettier --check docs context/foundation/prd.md`
+- [x] 4.1 Prettier leaves the docs unchanged: `npx prettier --check docs context/foundation/prd.md`
 
 #### Manual
 
-- [ ] 4.2 `docs/api.md` matches the behaviour seen in Phase 3's manual check
+- [x] 4.2 `docs/api.md` matches the behaviour seen in Phase 3's manual check

@@ -50,7 +50,7 @@ test("a meal is marked not eaten, its day collapses as Not eaten, and a face rep
   page,
   request,
 }) => {
-  // A delivery, a sign-in and four page loads on a cold preview.
+  // A delivery, a sign-in and five page loads on a cold preview.
   test.slow();
   const email = `e2e-not-eaten-${randomUUID()}@example.com`;
   const password = `e2e-${randomUUID()}`;
@@ -123,5 +123,22 @@ test("a meal is marked not eaten, its day collapses as Not eaten, and a face rep
     await expect(second.getByText("Not ordered", { exact: true })).toBeVisible();
     await expect(ratingGroup(second)).toHaveCount(0);
     await expect(choice(first, "Fine")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  await test.step("a rating replaced by Didn't eat on the same page isn't asked about either", async () => {
+    // The page was rendered with this meal rated: the menu has to follow the mark without a reload.
+    await tap(first, "Didn't eat");
+    const mealType = ((await first.getByRole("heading", { level: 4 }).textContent()) ?? "").trim();
+    const menuButton = monday.getByRole("button", { name: /^More actions:/ });
+    await waitForHydration(menuButton);
+    await menuButton.click();
+    const reloaded = page.waitForEvent("load");
+    await page.getByRole("menuitem", { name: `${mealType} not ordered`, exact: true }).click();
+    await reloaded;
+
+    // Both meals are marked now, so Monday is one compact line.
+    await openTab(page, "This week");
+    await expect(monday.getByText("Not ordered", { exact: true })).toHaveCount(1);
+    await expect(slots).toHaveCount(0);
   });
 });
