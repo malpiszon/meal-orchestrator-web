@@ -232,6 +232,7 @@ A plan moves through three states, clarified during the FR Socrates round and re
 - FR-019: Operator is notified when a scheduled operational job (e.g. the database keep-alive) or MO's delivery fails. Priority: nice-to-have
   > Originated in F-02 (`supabase-idle-keepalive`) planning (2026-09-25): the keep-alive cron and MO's delivery both fail silently today; alerting is parked as future work rather than built as part of F-02.
   > Update (2026-10-17): met. A failed keep-alive or MO delivery reaches Sentry as an issue, which notifies the operator on Discord and by email, and a missed run of MO itself marks its cron monitor failed (see `docs/deployment.md`, Error monitoring).
+  > Update (2026-12-23): still met, but MO no longer uses Sentry. Prometheus, where MO runs, alerts on Discord when its weekly run fails or doesn't start, and MO reports a failed delivery on Discord itself. The keep-alive and mo-web's own delivery faults still reach Sentry.
 
 ## Non-Functional Requirements
 
