@@ -7,7 +7,7 @@
 -- overload would make the call ambiguous, so each RPC must have exactly one. Adding a column or a grant
 -- passes; renaming, retyping or revoking what the Worker uses fails. Run with `npx supabase test db`.
 begin;
-select plan(47);
+select plan(51);
 
 -- Identity arguments of every public function named p_name, one element per overload.
 create function pg_temp.args(p_name text) returns text[]
@@ -70,6 +70,12 @@ select is(pg_temp.result('rate_meal'), array['smallint'], 'rate_meal returns the
 select ok(pg_temp.can('authenticated', 'rate_meal'), 'authenticated can execute rate_meal');
 select ok(not pg_temp.can('anon', 'rate_meal'), 'anon cannot execute rate_meal');
 
+-- mark_not_eaten: user client, { p_option_id }, no result.
+select is(pg_temp.args('mark_not_eaten'), array['p_option_id uuid'], 'mark_not_eaten arguments');
+select is(pg_temp.result('mark_not_eaten'), array['void'], 'mark_not_eaten returns nothing');
+select ok(pg_temp.can('authenticated', 'mark_not_eaten'), 'authenticated can execute mark_not_eaten');
+select ok(not pg_temp.can('anon', 'mark_not_eaten'), 'anon cannot execute mark_not_eaten');
+
 -- set_not_ordered: user client, { p_plan_id, p_meal_date, p_meal_type, p_not_ordered } (meal type may be
 -- null for a whole day), the number of slots covered.
 select is(pg_temp.args('set_not_ordered'),
@@ -101,8 +107,8 @@ select ok(pg_temp.can('service_role', 'ingest_weekly_plan'), 'service_role can e
 select ok(not pg_temp.can('anon', 'ingest_weekly_plan'), 'anon cannot execute ingest_weekly_plan');
 
 -- Columns the user client reads: PLAN_SELECT and getPastPlans on weekly_plans (user_id is filtered on),
--- plan_meal_options(*) as PlanMealOption, meal_ratings(rating), and plan_not_ordered_slots(meal_date,
--- meal_type) from the no-order-day read path.
+-- plan_meal_options(*) as PlanMealOption, meal_ratings(rating, not_eaten), and
+-- plan_not_ordered_slots(meal_date, meal_type) from the no-order-day read path.
 select results_eq(
   $$ select column_name::text collate "default", data_type::text collate "default"
        from information_schema.columns
@@ -131,9 +137,9 @@ select results_eq(
   $$ select column_name::text collate "default", data_type::text collate "default"
        from information_schema.columns
       where table_schema = 'public' and table_name = 'meal_ratings'
-        and column_name in ('option_id', 'rating')
+        and column_name in ('option_id', 'rating', 'not_eaten')
       order by column_name $$,
-  $$ values ('option_id', 'uuid'), ('rating', 'smallint') $$,
+  $$ values ('not_eaten', 'boolean'), ('option_id', 'uuid'), ('rating', 'smallint') $$,
   'meal_ratings has the columns the Worker reads'
 );
 
@@ -147,9 +153,9 @@ select results_eq(
   'plan_not_ordered_slots has the columns the Worker reads'
 );
 
--- The embeds: plan_meal_options(*) and plan_not_ordered_slots(...) follow plan_id, meal_ratings(rating)
--- follows option_id, and option_id being the key makes PostgREST embed one object (or null) instead of an
--- array.
+-- The embeds: plan_meal_options(*) and plan_not_ordered_slots(...) follow plan_id,
+-- meal_ratings(rating, not_eaten) follows option_id, and option_id being the key makes PostgREST embed one
+-- object (or null) instead of an array.
 select fk_ok('public', 'plan_meal_options', 'plan_id', 'public', 'weekly_plans', 'id');
 select fk_ok('public', 'meal_ratings', 'option_id', 'public', 'plan_meal_options', 'id');
 select fk_ok('public', 'plan_not_ordered_slots', 'plan_id', 'public', 'weekly_plans', 'id');

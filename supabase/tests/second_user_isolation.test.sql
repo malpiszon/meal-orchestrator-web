@@ -16,7 +16,7 @@
 -- case until a migration opens one. Today is pinned to 2026-03-30 (T), so
 -- pg_temp.d(n) is T + n days. Run with `npx supabase test db`.
 begin;
-select plan(57);
+select plan(59);
 
 -- Pin today, as postgres (the helper's owner), before any role switch. Rolled back with the file.
 create or replace function private.warsaw_today()
@@ -276,6 +276,11 @@ select throws_ok(
   'B clearing A''s rating raises not_found'
 );
 select throws_ok(
+  $$ select public.mark_not_eaten(pg_temp.ref('a_SOUP_-7')) $$,
+  'P0002', 'not_found',
+  'B marking A''s meal not eaten raises not_found'
+);
+select throws_ok(
   $$ select public.set_not_ordered(pg_temp.ref('a_plan_7'), pg_temp.d(8), 'lunch', true) $$,
   'P0002', 'not_found',
   'B marking A''s meal not ordered raises not_found'
@@ -354,6 +359,11 @@ select throws_ok(
   $$ select public.rate_meal(pg_temp.ref('a_SOUP_-7'), null) $$,
   '42501', null,
   'anon cannot execute rate_meal'
+);
+select throws_ok(
+  $$ select public.mark_not_eaten(pg_temp.ref('a_SOUP_-7')) $$,
+  '42501', null,
+  'anon cannot execute mark_not_eaten'
 );
 select throws_ok(
   $$ select public.set_not_ordered(pg_temp.ref('a_plan_14'), pg_temp.d(15), null, false) $$,

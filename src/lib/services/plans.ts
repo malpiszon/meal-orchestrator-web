@@ -4,10 +4,11 @@ import { withPgrst303Retry } from "@/lib/postgrest-retry";
 import type { MealType, PastPlanSummary, WeeklyPlan } from "@/types";
 
 // raw_payload is not needed for display and is the bulk of the row. Each option embeds the user's own
-// rating (RLS on `meal_ratings`); `option_id` is its primary key, so PostgREST returns an object or `null`.
+// rating or "Didn't eat" mark (RLS on `meal_ratings`); `option_id` is its primary key, so PostgREST returns an
+// object or `null`.
 // The plan embeds its not-ordered marks (RLS on `plan_not_ordered_slots`), a list.
 const PLAN_SELECT =
-  "id, provider, week_start, week_end, received_at, saved_at, plan_meal_options(*, meal_ratings(rating)), plan_not_ordered_slots(meal_date, meal_type)";
+  "id, provider, week_start, week_end, received_at, saved_at, plan_meal_options(*, meal_ratings(rating, not_eaten)), plan_not_ordered_slots(meal_date, meal_type)";
 
 /**
  * The signed-in user's upcoming plan: the nearest `weekly_plans` row with `week_start > today`

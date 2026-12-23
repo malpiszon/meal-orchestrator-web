@@ -9,7 +9,7 @@ main_goal: quality
 top_blocker: time
 milestone_id: plans-match-orders
 milestone_seq: 3
-milestone_status: open
+milestone_status: done
 tracker: github-issues
 gh_milestone: "M-3: Plans match what was ordered and eaten"
 ---
@@ -22,7 +22,7 @@ gh_milestone: "M-3: Plans match what was ordered and eaten"
 
 ## Milestone
 
-**M-3: Plans match what was ordered and eaten** — Status: open
+**M-3: Plans match what was ordered and eaten** — Status: done
 
 - **Intent:** a slot in a plan can be a known meal, known nothing (the user marked it not ordered, or the meal wasn't eaten) or unknown (a started plan the user never saved), and every page treats each state honestly: no rating prompts, recency notes or "All rated" blockers for meals the user didn't have or never recorded. No-order decisions made during the week, within the provider's window, can be recorded too.
 - **Source materials:** `context/foundation/prd.md` (v1, updated 2026-12-18): US-09, FR-020, FR-021 and Open Questions 4–6, from `context/archive/2026-12-18-no-order-day/frame.md`; plus the parked "Didn't eat" mark (user, 2026-12-19: it joins M-3, which answers PRD Open Question 6).
@@ -39,11 +39,11 @@ Meal Orchestrator (MO) emails a weekly meal recommendation; mo-web receives that
 
 ## At a glance
 
-| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status   |
-| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | -------- |
-| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | done     |
-| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | done     |
-| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | proposed |
+| ID   | Change ID             | Outcome (user can …)                                                                         | Prerequisites | PRD refs               | Status |
+| ---- | --------------------- | -------------------------------------------------------------------------------------------- | ------------- | ---------------------- | ------ |
+| S-01 | no-order-day          | mark a whole day or a single meal as not ordered, and undo it, until a per-day cut-off       | —             | US-09, FR-020          | done   |
+| S-02 | unknown-unsaved-plans | see a started plan they never saved as unknown meals, not as their choices                   | S-01          | FR-021, FR-008, FR-013 | done   |
+| S-03 | didnt-eat-mark        | mark a meal they had chosen as not eaten, which settles its day without counting as a rating | S-01          | FR-013, US-08          | done   |
 
 ## Baseline
 
@@ -100,7 +100,7 @@ None: every layer M-3 touches is present. The new slot states are introduced by 
 - **Unknowns:**
   - Do recency notes still count a not-eaten meal? Counting it keeps the PRD Non-Goal "history tracks the user's planned choices, not consumption"; skipping it changes that Non-Goal. — Owner: this item's `/10x-plan`. Block: no.
 - **Risk:** from the parked item (2026-10-30; its "cancelled" case is now FR-020, so this covers given away and spoiled). Agreed so far: a sixth choice next to the five faces; it follows the rating rules (only the chosen meal, same 7-day window, can be changed or cleared, read-only outside the window); the Next-week order, the suggested pick and "Last rated" ignore it and keep using the meal's latest real rating, never treating it as "unrated". First to go back to `## Parked` if time runs short.
-- **Status:** proposed
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -131,6 +131,7 @@ None roadmap-wide. PRD Open Questions 4 and 5 are per-slice unknowns of S-01 and
 - **No custom domain** — Why parked: PRD §Non-Goals; would require moving the `malpiszon.net` DNS zone.
 - **FR-006 multi-factor login** — Why parked: nice-to-have; speed goal.
 - **FR-014 / FR-015 nutritional summaries and comparison** — Why parked: nice-to-have, now unblocked (2026-10-17): the checked MO run carried protein, fat, saturated fat, carbs, sugar, fibre and salt for every variant, the contract permits missing values, and mo-web stores each supplied value; only the screens are missing. When built, leave out meals marked not ordered (FR-020) and decide how never-saved started plans count (FR-021, S-02).
+- **Meal statistics** — Why parked: nice-to-have, outside M-3 (proposed 2026-12-22, while planning S-03). The user likes to check how often a meal comes back to the menu, e.g. "on the menu 4 times in 8 weeks". Recency notes don't answer that: they give only the latest date, and only for meals chosen in saved plans. mo-web already stores every option of each delivered week, so no change in MO is needed. Open when picked up: which numbers to show (times offered, chosen, eaten, average rating), where (next to the meal or on its own page), and over what period. "Eaten" would have to leave out meals marked not ordered (FR-020) or not eaten (S-03) and never-saved started weeks (FR-021). Needs a new FR in the PRD.
 - **FR-016 import of MO's historical logs** — Why parked: nice-to-have; not pursued (decided 2026-10-17). MO keeps no history from before mo-web: its debug artifacts start on 2026-09-29, mostly repeat one week, and mo-web already received those weeks. Sending older entries would need new development in MO. Revisit only if that is built.
 - **Automatic retry or re-invite of a failed invitation** — Why parked: nice-to-have, outside the MVP (decided while planning S-04, 2026-10-04; wording updated 2026-10-17). If the invitation email can't be sent (rate limit, SMTP down), the delivery still stores the week and returns 200 with `invitation_sent: false`, and the account stays unconfirmed. Since S-10 the failure is reported to Sentry as a `mo_delivery.invite` warning (which notifies Discord), and the user can set a password through "Forgot or never set a password?"; later deliveries send no second invitation. What stays parked is doing it automatically: retry, re-invite on a later delivery, or a visible state for the user. Revisit if the user base grows beyond 2–4 people.
 - **Styled invitation and password-reset emails** — Why parked: nice-to-have, outside M-1 (decided 2026-10-06). The templates in `supabase/templates/` are unstyled (a heading, one sentence and a link). When picked up, reuse the styling of MO's own emails rather than designing new styling. Traces to FR-003, FR-005. Email programs can't use the app's Tailwind classes or design tokens, so the styles must be inline. Production templates are pasted by hand into the Supabase dashboard (see `docs/deployment.md#email-settings-and-templates`).
@@ -142,6 +143,7 @@ None roadmap-wide. PRD Open Questions 4 and 5 are per-slice unknowns of S-01 and
 
 - **M-1: Weekly plan loop with memory** (`weekly-plan-loop-with-memory`) — closed 2026-10-09. MO's weekly plan lands in mo-web for invited users, who see recency notes, swap and save the upcoming week, rate recent meals (which also order the options) and browse past weeks; all 13 slices and their foundations done.
 - **M-2: Regression safety net** (`regression-safety-net`) — closed 2026-10-17. Migrations, MO delivery, data isolation and the main journey are covered by tests that run locally and in CI, system faults reach Sentry, and the two mid-week dashboard changes shipped; S-01 to S-05 and S-07 to S-13 done, mutation testing (S-06) parked.
+- **M-3: Plans match what was ordered and eaten** (`plans-match-orders`) — closed 2026-12-22. A day or a meal can be marked not ordered, a started week the user never saved shows its meals as unknown, and a chosen meal the user didn't have can be marked "Didn't eat"; ratings, recency notes and "All rated" treat each state accordingly; S-01 to S-03 done.
 
 ## Done
 
@@ -149,3 +151,4 @@ None roadmap-wide. PRD Open Questions 4 and 5 are per-slice unknowns of S-01 and
 
 - **S-01: user can mark a whole day, or a single meal, of a plan as not ordered and undo the mark, also after the plan's first day until a per-day cut-off; a meal marked not ordered asks for no rating, gives no recency note on later plans, and doesn't keep its day from collapsing to "All rated".** — Archived 2026-12-21 → `context/archive/2026-12-18-no-order-day/`. Lesson: —.
 - **S-02: user sees a plan that has started and was never saved with its meals shown as unknown, not as their choices, because mo-web doesn't know what was ordered.** — Archived 2026-12-22 → `context/archive/2026-12-21-unknown-unsaved-plans/`. Lesson: —.
+- **S-03: user can mark a chosen meal as not eaten, within the rating window, and change or clear the mark; it settles the day for "All rated" and has no other effect on ratings.** — Archived 2026-12-22 → `context/archive/2026-12-22-didnt-eat-mark/`. Lesson: —.
