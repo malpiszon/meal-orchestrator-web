@@ -170,6 +170,7 @@ No secondary persona for MVP — mo-web has only one type of user (no roles/admi
   > Socrates: Created as a resolution to FR-004's challenge — not independently challenged.
 - FR-006: User can enable multi-factor login (mechanism TBD downstream). Priority: nice-to-have
   > Socrates: Created as a resolution to FR-004's challenge — not independently challenged.
+  > Update (2027-01-01): opt-in; once turned on, a password alone no longer signs the user in. Passkeys are preferred, authenticator app codes the fallback; decided in the plan of roadmap item S-05 (M-4).
 
 ### Plan lifecycle (terminology)
 
