@@ -24,15 +24,16 @@ gh_milestone: "M-4: Stronger sign-in"
 
 **M-4: Stronger sign-in** — Status: open
 
-- **Intent:** accounts hold up against automated sign-in attempts and weak passwords, users hear about changes to their account's security, and they can turn on multi-factor sign-in.
+- **Intent:** accounts hold up against automated sign-in attempts and weak passwords, users hear about changes to their account's security, and they can turn on multi-factor sign-in. The secrets that deploy the app get the same care.
 - **Source materials:** user description (anchors below), based on Supabase's Auth security guidance; `context/foundation/prd.md` (v1) for FR-006.
-- **Done when:** S-01 to S-05 are `done`.
+- **Done when:** S-01 to S-06 are `done`.
 - **Scope anchors:**
   - MS-01: CAPTCHA on sign-in and password reset, plus headers that stop other sites from embedding the pages.
   - MS-02: passwords known from data breaches are refused when a password is set.
   - MS-03: Auth rate limits count per visitor.
   - MS-04: users get an email when their password or a sign-in method changes.
   - MS-05: opt-in multi-factor sign-in (FR-006): once a user turns it on, a password alone no longer signs them in. Passkeys are preferred, authenticator app codes (TOTP) are the fallback.
+  - MS-06: the secrets that deploy the app are available only to deploys from `master` (added by the user, 2027-01-01).
 
 ## Vision recap
 
@@ -44,13 +45,14 @@ Meal Orchestrator (MO) emails a weekly meal recommendation; mo-web receives that
 
 ## At a glance
 
-| ID   | Change ID               | Outcome (user can …)                                                                | Prerequisites | PRD refs              | Status   |
-| ---- | ----------------------- | ----------------------------------------------------------------------------------- | ------------- | --------------------- | -------- |
-| S-01 | bot-protected-sign-in   | sign in and ask for a password reset through forms that automated clients can't use | —             | MS-01, FR-004, FR-005 | ready    |
-| S-02 | leaked-password-check   | set only a password that isn't in a known data breach, and learn why one is refused | —             | MS-02, FR-003, FR-005 | ready    |
-| S-03 | per-visitor-auth-limits | sign in as usual whatever other visitors do, because Auth limits count per visitor  | —             | MS-03, FR-004         | ready    |
-| S-04 | account-security-emails | learn by email that their password or a sign-in method changed                      | —             | MS-04, FR-005         | ready    |
-| S-05 | multi-factor-sign-in    | turn on multi-factor sign-in, after which a password alone no longer signs them in  | S-01          | MS-05, FR-006         | proposed |
+| ID   | Change ID                  | Outcome (user can …)                                                                                  | Prerequisites | PRD refs              | Status   |
+| ---- | -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------- | --------------------- | -------- |
+| S-01 | bot-protected-sign-in      | sign in and ask for a password reset through forms that automated clients can't use                   | —             | MS-01, FR-004, FR-005 | ready    |
+| S-02 | leaked-password-check      | set only a password that isn't in a known data breach, and learn why one is refused                   | —             | MS-02, FR-003, FR-005 | ready    |
+| S-03 | per-visitor-auth-limits    | sign in as usual whatever other visitors do, because Auth limits count per visitor                    | —             | MS-03, FR-004         | ready    |
+| S-04 | account-security-emails    | learn by email that their password or a sign-in method changed                                        | —             | MS-04, FR-005         | ready    |
+| S-05 | multi-factor-sign-in       | turn on multi-factor sign-in, after which a password alone no longer signs them in                    | S-01          | MS-05, FR-006         | proposed |
+| S-06 | deploy-secrets-environment | (operator) deploy from `master` as before, with the deploy secrets out of reach of every other branch | —             | MS-06                 | ready    |
 
 ## Baseline
 
@@ -75,7 +77,7 @@ None: every layer M-4 touches is present.
 - **Change ID:** bot-protected-sign-in
 - **PRD refs:** MS-01, FR-004, FR-005
 - **Prerequisites:** —
-- **Parallel with:** S-02, S-03, S-04
+- **Parallel with:** S-02, S-03, S-04, S-06
 - **Blockers:** —
 - **Unknowns:**
   - Which Auth calls does Supabase check once CAPTCHA is on, and do MO's invitations (admin API) skip it? — Owner: this item's `/10x-plan`. Block: no.
@@ -89,7 +91,7 @@ None: every layer M-4 touches is present.
 - **Change ID:** leaked-password-check
 - **PRD refs:** MS-02, FR-003, FR-005
 - **Prerequisites:** —
-- **Parallel with:** S-01, S-03, S-04, S-05
+- **Parallel with:** S-01, S-03, S-04, S-05, S-06
 - **Blockers:** —
 - **Unknowns:**
   - If the breach service doesn't answer, is the password accepted or refused? — Owner: this item's `/10x-plan`. Block: no.
@@ -103,7 +105,7 @@ None: every layer M-4 touches is present.
 - **Change ID:** per-visitor-auth-limits
 - **PRD refs:** MS-03, FR-004
 - **Prerequisites:** —
-- **Parallel with:** S-01, S-02, S-04, S-05
+- **Parallel with:** S-01, S-02, S-04, S-05, S-06
 - **Blockers:** —
 - **Unknowns:**
   - Which visitor address does Supabase Auth count today, and which key type does passing the visitor's address need? — Owner: this item's `/10x-plan`. Block: no.
@@ -116,7 +118,7 @@ None: every layer M-4 touches is present.
 - **Change ID:** account-security-emails
 - **PRD refs:** MS-04, FR-005
 - **Prerequisites:** —
-- **Parallel with:** S-01, S-02, S-03, S-05
+- **Parallel with:** S-01, S-02, S-03, S-05, S-06
 - **Blockers:** —
 - **Unknowns:**
   - Which notifications does Supabase send itself, and does one cover the method S-05 adds? — Owner: this item's `/10x-plan`. Block: no.
@@ -129,7 +131,7 @@ None: every layer M-4 touches is present.
 - **Change ID:** multi-factor-sign-in
 - **PRD refs:** MS-05, FR-006
 - **Prerequisites:** S-01
-- **Parallel with:** S-02, S-03, S-04
+- **Parallel with:** S-02, S-03, S-04, S-06
 - **Blockers:** —
 - **Unknowns:**
   - Passkey or authenticator app codes? Passkeys are preferred (a passkey with the device's own fingerprint, face or PIN check is two factors in one step), if Supabase can refuse a password-only sign-in for such an account and its passkey support is stable enough (experimental on 2027-01-01). Otherwise authenticator app codes. — Owner: this item's `/10x-plan`. Block: no.
@@ -137,15 +139,29 @@ None: every layer M-4 touches is present.
 - **Risk:** the rule must hold for the data as well as the sign-in page, or a password-only session still gets through. Goes last because it changes the page S-01 changes, and a mistake can lock users out.
 - **Status:** proposed
 
+### S-06: Deploy secrets limited to `master`
+
+- **Outcome:** user (the operator) can deploy by merging to `master` as before, while the deploy secrets are out of reach of workflows on every other branch.
+- **Change ID:** deploy-secrets-environment
+- **PRD refs:** MS-06
+- **Prerequisites:** —
+- **Parallel with:** S-01, S-02, S-03, S-04, S-05
+- **Blockers:** the operator has to create a new deploy token and supply the other secret values again, as GitHub can't show them.
+- **Unknowns:**
+  - Does a Cloudflare token limited to this one Worker (role Editor, which can deploy but not delete) cover everything the deploy does, including the Cron Trigger? — Owner: this item's `/10x-plan`. Block: no.
+- **Risk:** the order matters twice. The GitHub environment and its branch limit must exist before the workflow names it, or GitHub creates one without the limit. The old repository-level secrets must be gone before the confirming deploy, or a wrong set-up falls back to them and still passes. Secrets that pull-request checks use stay where they are, and the deploy still waits for all checks.
+- **Status:** ready
+
 ## Backlog Handoff
 
-| Roadmap ID | Issue                                                                 | Change ID               | Suggested issue title                           | Ready for `/10x-plan` | Notes                                   |
-| ---------- | --------------------------------------------------------------------- | ----------------------- | ----------------------------------------------- | --------------------- | --------------------------------------- |
-| S-01       | [#278](https://github.com/malpiszon/meal-orchestrator-web/issues/278) | bot-protected-sign-in   | Protect sign-in and password reset from bots    | yes                   | Run `/10x-plan bot-protected-sign-in`   |
-| S-02       | [#279](https://github.com/malpiszon/meal-orchestrator-web/issues/279) | leaked-password-check   | Refuse passwords known from data breaches       | yes                   | Run `/10x-plan leaked-password-check`   |
-| S-03       | [#280](https://github.com/malpiszon/meal-orchestrator-web/issues/280) | per-visitor-auth-limits | Count sign-in limits per visitor                | yes                   | Run `/10x-plan per-visitor-auth-limits` |
-| S-04       | [#281](https://github.com/malpiszon/meal-orchestrator-web/issues/281) | account-security-emails | Email users when their account security changes | yes                   | Run `/10x-plan account-security-emails` |
-| S-05       | [#282](https://github.com/malpiszon/meal-orchestrator-web/issues/282) | multi-factor-sign-in    | Let users turn on multi-factor sign-in          | no                    | After S-01                              |
+| Roadmap ID | Issue                                                                 | Change ID                  | Suggested issue title                           | Ready for `/10x-plan` | Notes                                      |
+| ---------- | --------------------------------------------------------------------- | -------------------------- | ----------------------------------------------- | --------------------- | ------------------------------------------ |
+| S-01       | [#278](https://github.com/malpiszon/meal-orchestrator-web/issues/278) | bot-protected-sign-in      | Protect sign-in and password reset from bots    | yes                   | Run `/10x-plan bot-protected-sign-in`      |
+| S-02       | [#279](https://github.com/malpiszon/meal-orchestrator-web/issues/279) | leaked-password-check      | Refuse passwords known from data breaches       | yes                   | Run `/10x-plan leaked-password-check`      |
+| S-03       | [#280](https://github.com/malpiszon/meal-orchestrator-web/issues/280) | per-visitor-auth-limits    | Count sign-in limits per visitor                | yes                   | Run `/10x-plan per-visitor-auth-limits`    |
+| S-04       | [#281](https://github.com/malpiszon/meal-orchestrator-web/issues/281) | account-security-emails    | Email users when their account security changes | yes                   | Run `/10x-plan account-security-emails`    |
+| S-05       | [#282](https://github.com/malpiszon/meal-orchestrator-web/issues/282) | multi-factor-sign-in       | Let users turn on multi-factor sign-in          | no                    | After S-01                                 |
+| S-06       | [#283](https://github.com/malpiszon/meal-orchestrator-web/issues/283) | deploy-secrets-environment | Limit deploy secrets to deploys from `master`   | yes                   | Run `/10x-plan deploy-secrets-environment` |
 
 ## Open Roadmap Questions
 
